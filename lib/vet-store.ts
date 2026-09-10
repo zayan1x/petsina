@@ -9,13 +9,16 @@ export async function context(tenantId?:string|null){
  const platform=await db.prepare("SELECT owner_id FROM platform WHERE id='owner'").first<{owner_id:string}>();const isSina=platform?.owner_id===user.userId;
  let tenant:any=tenantId?await db.prepare('SELECT * FROM tenants WHERE id=?').bind(tenantId).first():await db.prepare('SELECT * FROM tenants WHERE owner_id=? ORDER BY rowid LIMIT 1').bind(user.userId).first();
  let member:any=null;
+ if(!tenant&&tenantId)throw new AppError('Empresa não encontrada ou acesso indisponível.',404);
  if(!tenant){member=await db.prepare('SELECT * FROM memberships WHERE lower(email)=? LIMIT 1').bind(user.email.toLowerCase()).first();if(member)tenant=await db.prepare('SELECT * FROM tenants WHERE id=?').bind(member.tenant_id).first();}
  if(!tenant&&isSina&&!tenantId){const id=crypto.randomUUID();const data=seedData();await db.prepare('INSERT INTO tenants (id,owner_id,name,payload,revision,status) VALUES (?,?,?,?,1,?)').bind(id,user.userId,'Petvia',JSON.stringify(data),'Ativa').run();tenant=await db.prepare('SELECT * FROM tenants WHERE id=?').bind(id).first();}
  if(!tenant)throw new AppError('Sua conta ainda não está vinculada a uma empresa.',403);
  if(!member||member.tenant_id!==tenant.id)member=await db.prepare('SELECT * FROM memberships WHERE tenant_id=? AND lower(email)=?').bind(tenant.id,user.email.toLowerCase()).first();
- const role=isSina||tenant.owner_id===user.userId?'Administrador':member?.role;
+ const data=JSON.parse(tenant.payload) as VetData;
+ const staff=data.team.find(t=>t.active!==false&&String(t.email||'').toLowerCase()===user.email.toLowerCase());
+ const role=isSina||tenant.owner_id===user.userId?'Administrador':staff?.role;
  if(!role)throw new AppError('Sem acesso a esta empresa.',403);if(tenant.status!=='Ativa'&&!isSina)throw new AppError('Esta empresa está bloqueada. Entre em contato com a SINA.',403);
- return {db,user,tenant,role,isSina,tutorId:member?.tutor_id,data:JSON.parse(tenant.payload) as VetData};
+ return {db,user,tenant,role,isSina,tutorId:staff?.tutorId,data};
 }
 const allowed:Record<string,string[]>={Administrador:['*'],Recepcionista:['tutors','pets','appointments','transactions','blocks','tickets'],Veterinário:['pets','consultations','weights','vaccines','documents','admissions','appointments','movements','tickets'],'Banho e tosa':['appointments','pets','tickets'],Estoquista:['inventory','movements','tickets'],Tutor:['appointments','tickets']};
 export function filtered(ctx:Awaited<ReturnType<typeof context>>){let d=structuredClone(ctx.data);if(ctx.role==='Administrador')return d;
@@ -33,6 +36,8 @@ function seedDataEmpty(){return Object.fromEntries(Object.keys(seedData()).map(k
 export async function snapshot(ctx:Awaited<ReturnType<typeof context>>){const companies=ctx.isSina?(await ctx.db.prepare('SELECT id,name,status,payload FROM tenants').all<any>()).results.map(t=>{const s=JSON.parse(t.payload).settings[0];return {id:t.id,name:t.name,status:t.status,plan:s.plan,color:s.color,monthly:s.plan==='Clínico'?349:199};}):[];const d=filtered(ctx);d.companies=companies;return {data:d,tenantId:ctx.tenant.id,revision:ctx.tenant.revision,user:{name:ctx.user.displayName,email:ctx.user.email,role:ctx.role,isSina:ctx.isSina,tutorId:ctx.tutorId},authenticated:true};}
 export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  const {action,kind,record}=body;if(body.revision!==ctx.tenant.revision)throw new AppError('Os dados foram atualizados em outra janela. Recarregue e tente novamente.',409);
+ if(!['save','stock','company','company-status'].includes(action))throw new AppError('Operação inválida.');
+ if(action==='stock'&&kind!=='movements')throw new AppError('Movimentações pertencem ao módulo de estoque.');
  if(action==='company'){if(!ctx.isSina)throw new AppError('Acesso exclusivo da SINA.',403);if(!record?.name?.trim())throw new AppError('Informe o nome da empresa.');const id=crypto.randomUUID(),d=seedData();for(const k of Object.keys(d))if(!['settings','plans','units'].includes(k))d[k]=[];d.settings[0]={...d.settings[0],name:record.name,color:record.color||'#087f65',plan:record.plan||'Essencial',cnpj:record.cnpj||'',email:record.email||'',address:'',phone:''};d.units=[{id:'u1',name:'Unidade principal',address:''}];await ctx.db.prepare('INSERT INTO tenants (id,owner_id,name,payload,revision,status) VALUES (?,?,?,?,1,?)').bind(id,ctx.user.userId,record.name,JSON.stringify(d),'Ativa').run();return {createdTenant:id};}
  if(action==='company-status'){if(!ctx.isSina)throw new AppError('Acesso exclusivo da SINA.',403);if(!['Ativa','Bloqueada'].includes(record.status))throw new AppError('Status inválido.');await ctx.db.prepare('UPDATE tenants SET status=? WHERE id=?').bind(record.status,record.id).run();return {};}
  const d=ctx.data;if(!d[kind]||!Array.isArray(d[kind])||['audit','companies','movements'].includes(kind)&&action!=='stock')throw new AppError('Módulo inválido.');
@@ -40,11 +45,13 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  const clinical=['consultations','weights','vaccines','admissions','documents'];if(d.settings[0].plan==='Essencial'&&clinical.includes(kind))throw new AppError('Este módulo pertence ao plano Clínico.',403);
  if(!record||typeof record!=='object'||JSON.stringify(record).length>120000)throw new AppError('Registro inválido.');
  const id=record.id||crypto.randomUUID();const previous=d[kind].find(x=>x.id===id);let next={...previous,...record,id};
+ if(action==='stock'&&previous)throw new AppError('Esta movimentação já foi registrada. Crie um novo lançamento para corrigir o saldo.',409);
  if(typeof id!=='string'||id.length>150)throw new AppError('Identificador inválido.');
  if(kind==='tickets'){if(previous&&ctx.role!=='Administrador'&&previous.actorId!==ctx.user.userId)throw new AppError('Chamado não autorizado.',403);next.actorId=previous?.actorId||ctx.user.userId;}
  if(ctx.role==='Banho e tosa'&&kind==='pets'){if(!previous)throw new AppError('Seu perfil não pode cadastrar pets.',403);next={...previous,id,behavior:record.behavior??previous.behavior,photo:record.photo??previous.photo};}
  if(ctx.role==='Banho e tosa'&&kind==='appointments'&&previous)next={...previous,id,status:record.status??previous.status,notes:record.notes??previous.notes,beforePhoto:record.beforePhoto??previous.beforePhoto,afterPhoto:record.afterPhoto??previous.afterPhoto};
  const pet=record.petId?d.pets.find(p=>p.id===record.petId):null;if(record.petId&&!pet)throw new AppError('Selecione um pet válido.');
+ if(['appointments','consultations','vaccines','weights','documents','admissions'].includes(kind)&&!d.pets.some(p=>p.id===next.petId))throw new AppError('Selecione um pet válido.');
  if(ctx.role==='Tutor'){if(kind==='appointments'){if(previous||pet?.tutorId!==ctx.tutorId)throw new AppError('Selecione um dos seus pets.',403);next={id,petId:record.petId,date:record.date,time:record.time,service:record.service,unit:record.unit,professional:record.professional,status:'Agendado',duration:30,notes:String(record.notes||'')};}}
  if(ctx.role==='Banho e tosa'&&kind==='appointments'&&(!previous||!/Banho|Tosa/.test(previous.service)))throw new AppError('Atendimento não autorizado.',403);
  if(['tutors','pets','inventory','team','units','plans'].includes(kind)&&!String(next.name||'').trim())throw new AppError('Informe o nome.');
@@ -54,7 +61,8 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   if(!Number.isFinite(Number(next.duration))||Number(next.duration)<5||Number(next.duration)>600)throw new AppError('Informe uma duração entre 5 e 600 minutos.');
   if(!d.team.some(t=>t.active!==false&&t.name===next.professional))throw new AppError('Selecione um profissional ativo da equipe.');
   if(!d.units.some(u=>u.name===next.unit))throw new AppError('Selecione uma unidade válida.');
-  if(!next.date||!/^\d\d:\d\d$/.test(next.time||'')||!next.service||!next.professional)throw new AppError('Preencha data, horário, serviço e profissional.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(next.date||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.time||'')||!next.service||!next.professional)throw new AppError('Preencha data, horário, serviço e profissional.');
+  if(!Number.isFinite(Number(next.price||0))||Number(next.price||0)<0)throw new AppError('Informe um valor válido para o serviço.');
   const toMin=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3));const start=toMin(next.time),end=start+Number(next.duration||30);
   if(!['Cancelado','Faltou'].includes(next.status)){
    const conflicts=d.appointments.some(a=>a.id!==id&&a.date===next.date&&a.professional===next.professional&&!['Cancelado','Faltou'].includes(a.status)&&start<toMin(a.time)+Number(a.duration||30)&&end>toMin(a.time));
@@ -63,6 +71,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   if(next.status==='Concluído'&&Number(next.price)>0&&!d.transactions.some(t=>t.appointmentId===id))d.transactions.push({id:crypto.randomUUID(),appointmentId:id,description:next.service,petId:next.petId,date:next.date,amount:Number(next.price),type:'Receita',status:'Pendente',method:'A definir',professional:next.professional});
  }
  if(kind==='consultations'){
+  if(next.appointmentId){const a=d.appointments.find(a=>a.id===next.appointmentId);if(!a||a.petId!==next.petId)throw new AppError('O agendamento selecionado pertence a outro pet.');}
   if(previous?.status==='Finalizado')throw new AppError('Um atendimento finalizado é imutável. Adicione uma evolução para registrar alterações.');
   if(next.status==='Finalizado'&&(!next.reason||!next.diagnosis||!next.conduct))throw new AppError('Informe motivo, diagnóstico e conduta antes de finalizar.');
   if(next.status==='Finalizado'){
@@ -77,6 +86,15 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  if(action==='stock'){const item=d.inventory.find(x=>x.id===record.itemId);const delta=Number(record.quantity);if(!item||!Number.isFinite(delta)||delta===0||item.quantity+delta<0)throw new AppError('Movimentação inválida ou saldo insuficiente.');if(delta<0&&['Medicamentos','Vacinas'].includes(item.category)&&item.expiry<TODAY)throw new AppError('Não é possível utilizar um lote vencido.');item.quantity+=delta;next={...next,date:TODAY};}
  if(kind==='inventory'){if(Number(next.quantity)<0||!Number.isFinite(Number(next.quantity)))throw new AppError('Quantidade inválida.');if(previous&&Number(next.quantity)!==Number(previous.quantity))throw new AppError('Use a opção Movimentar para alterar o saldo.');}
  if(kind==='team'&&!roles.includes(next.role))throw new AppError('Perfil inválido.');
+ if(kind==='team'){
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(next.email||'')))throw new AppError('Informe um e-mail de acesso válido.');
+  if(d.team.some(t=>t.id!==id&&String(t.email||'').toLowerCase()===next.email.toLowerCase()))throw new AppError('Este e-mail já está cadastrado na equipe.');
+  if(next.role==='Tutor'&&!d.tutors.some(t=>t.id===next.tutorId))throw new AppError('Vincule o acesso do tutor ao seu cadastro.');
+ }
+ if(kind==='settings'){
+  if(id!=='brand')throw new AppError('Configuração de empresa inválida.');
+  if(!String(next.name||'').trim()||!/^#[\da-f]{6}$/i.test(String(next.color||'')))throw new AppError('Informe o nome e uma cor válida para a marca.');
+ }
  if(kind==='blocks'&&(!next.date||!next.time||!next.end||next.end<=next.time))throw new AppError('Informe um intervalo de bloqueio válido.');
  if(kind==='coupons'&&(!next.code||Number(next.discount)<0||Number(next.discount)>100))throw new AppError('Informe um código e um desconto entre 0 e 100%.');
  d[kind]=previous?d[kind].map(x=>x.id===id?next:x):[next,...d[kind]];

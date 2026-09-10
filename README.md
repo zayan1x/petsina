@@ -41,4 +41,6 @@ O schema está em db/schema.ts. As migrações Drizzle são versionadas em drizz
 
 TypeScript e compilação de produção sem erros. Testes HTTP locais confirmaram: recusa de gravação anônima, provisionamento autenticado, persistência de tutor/pet após nova leitura, rejeição de revisão obsoleta, baixa de vacina e lote em conjunto, rejeição de vacina vencida, rejeição de conflito de horário, finalização vinculada a peso e cobrança, imutabilidade do prontuário finalizado, isolamento dos registros de nova empresa e auditoria.
 
+Também foram verificados: rejeição de movimentação de estoque repetida, de horário inválido, de vínculo entre consulta e agendamento de pets diferentes, e de acesso a empresa inexistente. As gravações enfileiradas preservam a empresa de origem ao trocar a seleção.
+
 Não foi realizada inspeção visual automatizada do navegador. O WebMCP é detectado opcionalmente no cliente e permite abrir módulos autorizados; sua execução em navegador compatível não foi validada neste ambiente.
