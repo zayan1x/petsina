@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+const origin='http://localhost:5173',run=Date.now(),prefix='qa-mobile-'+run;
+const req=async(path,body,headers={},method=body?'POST':'GET')=>{const r=await fetch(origin+path,{method,headers:{...(body?{'Content-Type':'application/json',Origin:origin}:{}),...headers},body:body?JSON.stringify(body):undefined});return {status:r.status,body:await r.json()}};
+assert.equal((await req('/api/mobile')).status,401);
+assert.equal((await req('/api/mobile',{action:'redeem',code:'invalid'})).status,401);
+assert.equal((await req('/api/mobile/access',{action:'invite',tenantId:'no',tutorId:'no'})).status,401);
+const login=await fetch(origin+'/signin-with-chatgpt?return_to=/',{redirect:'manual'}),cookie=login.headers.getSetCookie().map(c=>c.split(';')[0]).join('; '),admin={Cookie:cookie};
+let state=(await req('/api/clinic',null,admin)).body;
+const created=await req('/api/clinic',{tenantId:state.tenantId,revision:state.revision,action:'company',kind:'companies',record:{name:'Mobile verification '+run}},admin);assert.equal(created.status,200);
+const tenantId=created.body.createdTenant;
+let passed=0;
+try{
+ state=(await req('/api/clinic?tenant='+tenantId,null,admin)).body;
+ const save=async(kind,record)=>{const r=await req('/api/clinic',{tenantId,revision:state.revision,action:'save',kind,record},admin);assert.equal(r.status,200,JSON.stringify(r.body));state=r.body;return r.body};
+ await save('settings',{id:'brand',plan:'Clínico',mobileBooking:true,mobileOpen:'09:00',mobileClose:'18:00'});
+ await save('tutors',{id:prefix+'-t1',name:'Tutor A',email:'a@example.com'});await save('tutors',{id:prefix+'-t2',name:'Tutor B',email:'b@example.com'});
+ await save('pets',{id:prefix+'-p1',name:'Pet A',species:'Canina',tutorId:prefix+'-t1'});await save('pets',{id:prefix+'-p2',name:'Pet B',species:'Felina',tutorId:prefix+'-t2'});
+ await save('team',{id:prefix+'-staff',name:'QA Vet',role:'Veterinário',email:'vet@example.com',active:true});
+ await save('documents',{id:prefix+'-d1',petId:prefix+'-p1',type:'Orientações',content:'Visible',status:'Emitido'});
+ await save('documents',{id:prefix+'-draft',petId:prefix+'-p1',type:'Orientações',content:'SECRET DRAFT',status:'Rascunho'});
+ await save('documents',{id:prefix+'-other',petId:prefix+'-p2',type:'Orientações',content:'OTHER TUTOR',status:'Emitido'});
+ const invite=()=>req('/api/mobile/access',{action:'invite',tenantId,tutorId:prefix+'-t1'},admin);
+ const first=await invite();assert.equal(first.status,200);assert.equal(first.body.code.length,32);
+ const redeemed=await req('/api/mobile',{action:'redeem',code:first.body.code});assert.equal(redeemed.status,200);const auth={Authorization:'Bearer '+redeemed.body.token};
+ assert.equal((await req('/api/mobile',{action:'redeem',code:first.body.code})).status,401);
+ let mobile=await req('/api/mobile',null,auth);assert.equal(mobile.status,200);assert.deepEqual(mobile.body.pets.map(p=>p.name),['Pet A']);assert.equal(mobile.body.documents.length,1);assert.ok(!JSON.stringify(mobile.body).includes('SECRET'));assert.ok(!JSON.stringify(mobile.body).includes('OTHER TUTOR'));assert.ok(!('inventory' in mobile.body));assert.equal(mobile.body.tutor.email,'a@example.com');passed++;
+ console.log('PASS one-time login and tutor-specific data projection');
+ const date=new Date(Date.now()+2*86400000).toISOString().slice(0,10),unit=state.data.units[0].name;
+ const q='?'+new URLSearchParams({action:'slots',date,professional:'QA Vet',service:'Consulta veterinária',unit});
+ const availability=await req('/api/mobile'+q,null,auth);assert.equal(availability.status,200);assert.ok(availability.body.slots.includes('09:00'));
+ const record={id:prefix+'-booking',petId:prefix+'-p1',date,time:'09:00',service:'Consulta veterinária',professional:'QA Vet',unit,notes:''};
+ const booked=await req('/api/mobile',{action:'book',revision:mobile.body.revision,record},auth);assert.equal(booked.status,200,JSON.stringify(booked.body));assert.equal(booked.body.appointments.length,1);
+ const repeated=await req('/api/mobile',{action:'book',revision:mobile.body.revision,record},auth);assert.equal(repeated.status,200);assert.equal(repeated.body.appointments.length,1);
+ assert.equal((await req('/api/mobile',{action:'book',revision:booked.body.revision,record:{...record,id:prefix+'-conflict'}},auth)).status,409);
+ assert.equal((await req('/api/mobile',{action:'book',revision:booked.body.revision,record:{...record,id:prefix+'-other-pet',petId:prefix+'-p2',time:'10:00'}},auth)).status,403);
+ assert.equal((await req('/api/mobile',{action:'book',revision:0,record:{...record,id:prefix+'-stale',time:'10:00'}},auth)).status,409);
+ assert.ok(!(await req('/api/mobile'+q,null,auth)).body.slots.includes('09:00'));passed++;
+ console.log('PASS reservation persistence, idempotency, conflict and stale-version checks');
+ assert.equal((await req('/api/mobile/file?key='+encodeURIComponent('other-tenant/private'),null,auth)).status,404);
+ assert.equal((await req('/api/mobile/access',{action:'invite',tenantId,tutorId:prefix+'-t2'},auth)).status,401);
+ state=(await req('/api/clinic?tenant='+tenantId,null,admin)).body;await save('settings',{id:'brand',mobileBooking:false});
+ assert.deepEqual((await req('/api/mobile'+q,null,auth)).body.slots,[]);
+ assert.equal((await req('/api/mobile',{action:'book',revision:state.revision,record:{...record,id:prefix+'-disabled',time:'10:00'}},auth)).status,409);
+ await req('/api/mobile/access',{action:'revoke',tenantId,tutorId:prefix+'-t1'},admin);assert.equal((await req('/api/mobile',null,auth)).status,401);passed++;
+ console.log('PASS private images, admin-only invitation, disabled booking and revocation');
+ const code=(await invite()).body.code;
+ const concurrent=await Promise.all([req('/api/mobile',{action:'redeem',code}),req('/api/mobile',{action:'redeem',code})]);assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,401]);const auth2={Authorization:'Bearer '+concurrent.find(r=>r.status===200).body.token};
+ assert.equal((await req('/api/mobile',null,auth2,'DELETE')).status,200);assert.equal((await req('/api/mobile',null,auth2)).status,401);passed++;
+ console.log('PASS concurrent code exchange and device logout');
+}finally{
+ const db=new DatabaseSync('.wrangler/state/v3/d1/miniflare-D1DatabaseObject/faaf2b0445ab934c3aac48ddf0cdfade8f9bac050be98993748742cdd2cb05fb.sqlite');
+ const row=db.prepare('SELECT name FROM tenants WHERE id=?').get(tenantId);assert.equal(row?.name,'Mobile verification '+run);
+ db.exec('BEGIN IMMEDIATE');try{db.prepare('DELETE FROM mobile_access WHERE tenant_id=?').run(tenantId);db.prepare('DELETE FROM memberships WHERE tenant_id=?').run(tenantId);db.prepare('DELETE FROM tenants WHERE id=?').run(tenantId);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}finally{db.close()}
+ console.log('Removed only this run’s dedicated test clinic.');
+}
+console.log('Verified '+passed+' mobile integration groups.');

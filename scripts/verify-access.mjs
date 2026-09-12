@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {generateKeyPair,SignJWT} from 'jose';
+import {verifyAccess,accessIssuer} from '../lib/access-jwt.ts';
+import {validateConfig} from './cloudflare-config.mjs';
+const issuer='https://petsina-test.cloudflareaccess.com',aud='a'.repeat(64);
+const {privateKey,publicKey}=await generateKeyPair('RS256');
+const sign=(overrides={},key=privateKey)=>new SignJWT({email:'OWNER@example.com',name:'Owner',sub:'test-sub',iss:issuer,aud,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+60,...overrides}).setProtectedHeader({alg:'RS256'}).sign(key);
+const verify=token=>verifyAccess(token,issuer,aud,async()=>publicKey);
+assert.deepEqual(await verify(await sign()),{userId:'cf-access:test-sub',email:'owner@example.com',displayName:'Owner',fullName:'Owner'});
+const {privateKey:forgedKey}=await generateKeyPair('RS256');
+for(const token of [await sign({},forgedKey),await sign({aud:'other-app'}),await sign({iss:'https://other.cloudflareaccess.com'}),await sign({exp:1}),await sign({email:null}),await sign({sub:''}),'forged'])assert.equal(await verify(token),null);
+for(const domain of ['http://petsina.cloudflareaccess.com','https://petsina.cloudflareaccess.com.evil.test','https://user:pass@petsina.cloudflareaccess.com','https://petsina.cloudflareaccess.com/other'])assert.throws(()=>accessIssuer(domain));
+const config={name:'petsina',account_id:'b'.repeat(32),workers_dev:true,vars:{AUTH_MODE:'cloudflare-access',CF_ACCESS_TEAM_DOMAIN:issuer,CF_ACCESS_AUD:aud,SINA_OWNER_EMAIL:'owner@example.com'},d1_databases:[{binding:'DB',database_name:'petsina-db',database_id:'abcdef12-1234-4567-abcd-123456789012',migrations_dir:'../drizzle'}],r2_buckets:[{binding:'BUCKET',bucket_name:'petsina-files'}]};
+assert.equal(validateConfig(config),config);
+for(const invalid of [{...config,account_id:''},{...config,vars:{...config.vars,AUTH_MODE:'sites'}},{...config,vars:{...config.vars,CF_ACCESS_AUD:''}},{...config,d1_databases:[{...config.d1_databases[0],database_id:'00000000-0000-4000-8000-000000000000'}]}])assert.throws(()=>validateConfig(invalid));
+console.log('PASS valid Cloudflare identity; reject forged, expired and cross-app tokens; reject incomplete deployment configuration.');

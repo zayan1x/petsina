@@ -1,0 +1,16 @@
+/** Public tutor API. Never expose the administrative tenant payload to the app. */
+export interface Pet {id:string;name:string;species:string;breed:string;sex:string;birth:string;weight:number;allergies:string;photo?:string}
+export interface Appointment {id:string;petId:string;date:string;time:string;service:string;professional:string;status:string;unit:string}
+export interface Vaccine {id:string;petId:string;name:string;date:string;next:string;batch:string;professional:string;crmv:string}
+export interface PetDocument {id:string;petId:string;type:string;date:string;content:string;professional:string;crmv:string;verification:string}
+export interface Visit {id:string;petId:string;date:string;professional:string;reason:string;conduct:string}
+export interface MobileSnapshot {
+ tenantId:string;revision:number;
+ clinic:{name:string;subtitle:string;color:string;logo?:string;phone:string;email:string;address:string;showSina:boolean;bookingEnabled:boolean;clinicalEnabled:boolean};
+ tutor:{id:string;name:string;email:string};
+ pets:Pet[];appointments:Appointment[];vaccines:Vaccine[];documents:PetDocument[];visits:Visit[];
+ weights:{id:string;petId:string;date:string;weight:number}[];
+ units:{id:string;name:string}[];professionals:{id:string;name:string;role:string}[];
+}
+export interface Booking {id:string;petId:string;date:string;time:string;service:string;professional:string;unit:string;notes:string}
+export const mobileServices=['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa'];

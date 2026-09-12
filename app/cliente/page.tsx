@@ -1,0 +1,2 @@
+export const metadata={title:'Área do cliente | PetSINA',description:'Seus pets, agendamentos, vacinas e documentos, junto da sua clínica.'};
+export default function Client(){return <main className="client-area"><header><a href="/">PetSINA</a><span>Área do cliente · tutor do pet</span><a href="/clinica">Sou da clínica</a></header><iframe src="/app-cliente/index.html" title="PetSINA — área do cliente para pets e agendamentos" allow="web-share"/></main>}

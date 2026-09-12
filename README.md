@@ -1,6 +1,10 @@
 # SINA · Plataforma veterinária white label
 
-Aplicativo web responsivo em português, com a clínica fictícia Petvia como marca demonstrativa. O código da aplicação está em app/; o domínio e o armazenamento de hospedagem são administrados por Sites.
+Aplicativo web responsivo em português, com a clínica fictícia Petvia como marca demonstrativa. O destino de publicação escolhido é Cloudflare Workers, com D1 e R2. A configuração original do Sites foi preservada para desenvolvimento. Consulte [CLOUDFLARE.md](CLOUDFLARE.md) para a publicação direta.
+
+O aplicativo nativo **PetSINA**, para Android e iOS, está em [`mobile/`](mobile/README.md). Ele tem a experiência do tutor e carrega a marca da clínica vinculada. A home separa **Sou cliente** (`/cliente`) de **Sou da clínica** (`/clinica`). A migração `0001` adiciona os acessos mobile; em **Configurações → App PetSINA**, a clínica gera códigos de entrada, revoga dispositivos e habilita reservas. A API do app fica em `app/api/mobile`, com contratos compartilhados em `shared/`.
+
+O código mobile e os perfis de build estão preparados, mas ainda não há publicação nas lojas nem binários assinados. A API HTTPS será a origem do Worker publicado. Os passos e limites estão no README do aplicativo.
 
 ## O que está implementado
 
@@ -21,7 +25,7 @@ Aplicativo web responsivo em português, com a clínica fictícia Petvia como ma
 
 ## Limites desta primeira versão
 
-Este é um MVP funcional privado com dados fictícios, não uma operação comercial homologada. O acesso é feito com ChatGPT; login próprio e recuperação de senha da marca exigem uma integração de identidade compatível com a hospedagem escolhida. O primeiro usuário autorizado pelo site privado é inicializado como administrador da SINA.
+Este é um MVP funcional com dados fictícios, ainda sem homologação comercial. Na Cloudflare, a equipe usa Cloudflare Access com validação criptográfica no servidor; somente o e-mail configurado como dono inicializa a administração. Os tutores usam códigos de uso único emitidos pela clínica. O perfil original do Sites mantém seu provedor de identidade para compatibilidade.
 
 WhatsApp, notificações enviadas fora do aplicativo, gateway de pagamento, cobranças de assinatura, domínio personalizado e assinatura digital não estão conectados. As configurações comerciais e os valores de planos são demonstrativos; nenhum pagamento é processado. O código exibido nos documentos identifica o registro interno e não é uma assinatura nem um verificador público de autenticidade.
 
@@ -33,7 +37,7 @@ Os dados modulares de cada empresa são armazenados em uma revisão JSON, com um
 
 ## Desenvolvimento
 
-Requer Node.js >= 22.13.0. Instale com npm run install:ci, inicie com npm run dev e compile com npm run build. A configuração local do Sites é portable e não contém credenciais.
+Requer Node.js >= 22.13.0. Instale a raiz com npm run install:ci e o app com npm --prefix mobile ci. Execute npm run build:client antes de npm run dev para incluir a área do cliente. A compilação direta para Cloudflare usa npm run check:cloudflare (teste local) ou npm run deploy:cloudflare (configuração real). A configuração local do Sites é portable e não contém credenciais.
 
 O schema está em db/schema.ts. As migrações Drizzle são versionadas em drizzle/. Não recrie tabelas durante a inicialização da aplicação. A primeira migração deve ser aplicada ao D1 local antes de testar operações autenticadas; a hospedagem aplica as migrações na publicação.
 

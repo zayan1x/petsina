@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./entry.css";
 
 export const metadata: Metadata = {
-  title: "Petvia | Gestão veterinária · SINA",
+  title: "PetSINA | Clientes e clínicas · SINA",
   description: "Plataforma white label para clínicas veterinárias e pet shops, desenvolvida pela SINA.",
   icons: {
     icon: "/favicon.svg",

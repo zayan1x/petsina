@@ -2,6 +2,10 @@
 
 Esta é a versão inicial funcional do aplicativo web para clínicas veterinárias e pet shops. Petvia é a marca fictícia usada para demonstrar a personalização de cada empresa.
 
+Agora o projeto também inclui o **PetSINA**, aplicativo para os tutores usarem no Android e no iPhone. Ele reúne pets, agenda, vacinas, histórico e documentos, com a identidade de cada clínica. Seu código está na pasta `mobile`.
+
+Na página inicial, escolha **Sou cliente** para acessar pets, agenda e cuidados, ou **Sou da clínica** para abrir o painel. Na área do cliente, **Conhecer a área do cliente** mostra dados fictícios. No painel, **Configurações → App PetSINA** permite gerar o código de acesso de um tutor e configurar reservas. A distribuição nas lojas depende das contas da SINA e da assinatura dos aplicativos. O preparo está explicado em `mobile/README.md`.
+
 ## Explorar o aplicativo
 
 1. Abra o painel de visão geral para ver a agenda e os indicadores.
@@ -19,6 +23,8 @@ Requer Node.js 22.13 ou mais recente, com npm. Extraia o ZIP e abra um terminal 
 
 ```sh
 npm run install:ci
+npm --prefix mobile ci
+npm run build:client
 npm run build
 ```
 
@@ -26,6 +32,7 @@ Na primeira execução, com o banco local ainda vazio, aplique a migração:
 
 ```sh
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_reflective_boom_boom.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_elite_silver_samurai.sql
 ```
 
 Esse comando inicial não deve ser repetido sobre tabelas já criadas. Em seguida, inicie a prévia:
@@ -34,7 +41,7 @@ Esse comando inicial não deve ser repetido sobre tabelas já criadas. Em seguid
 npm run dev
 ```
 
-Abra o endereço informado no terminal, normalmente `http://localhost:5173/`. No desenvolvimento local, **Entrar para salvar** utiliza a identidade fictícia do ambiente de testes. Na publicação, o acesso é autenticado pela plataforma.
+Abra o endereço informado no terminal, normalmente `http://localhost:5173/`. No desenvolvimento local, **Entrar na clínica** utiliza a identidade fictícia do ambiente de testes. A publicação na Cloudflare usa autenticação própria da Cloudflare para a equipe.
 
 ## Arquivos incluídos
 
@@ -51,6 +58,6 @@ O ZIP contém o código e as instruções. Dependências instaladas, credenciais
 
 O código passou pela verificação TypeScript, pela compilação de produção e pelos testes locais dos principais fluxos de persistência e integridade. Não houve teste visual automatizado no navegador.
 
-A publicação está pendente de acesso ao projeto original do Sites. A conta conectada foi trocada durante o trabalho; o projeto já registrado não aparece nessa conta. Para concluir a publicação no mesmo projeto, reconecte a conta/workspace original. O arquivo `.openai/hosting.json` preserva a identificação desse projeto.
+A hospedagem escolhida é a Cloudflare. O código e os comandos estão preparados; a configuração da conta e o envio estão descritos em `CLOUDFLARE.md`. O arquivo `.openai/hosting.json` preserva a identificação original do projeto, sem impedir a publicação direta na Cloudflare.
 
 Este é um MVP demonstrativo. Login próprio da marca, WhatsApp, pagamentos online, assinatura digital, domínio personalizado e automações externas ainda precisam de integração. Os limites adicionais e os requisitos antes do uso comercial estão descritos em `README.md`.

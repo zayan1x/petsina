@@ -1,0 +1,31 @@
+import {Platform} from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import type {Booking,MobileSnapshot} from '../../shared/mobile-contract';
+
+const base=(process.env.EXPO_PUBLIC_API_URL||'').replace(/\/$/,'');
+const key='petsina.session.v1';
+export class ApiError extends Error {constructor(message:string,public status=0){super(message)}}
+export const session={
+ read:()=>Platform.OS==='web'?Promise.resolve(null):SecureStore.getItemAsync(key),
+ write:(token:string)=>Platform.OS==='web'?Promise.resolve():SecureStore.setItemAsync(key,token,{keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY}),
+ clear:()=>Platform.OS==='web'?Promise.resolve():SecureStore.deleteItemAsync(key),
+};
+export async function request<T>(token:string|null,query='',body?:unknown,method=body?'POST':'GET'):Promise<T>{
+ if(!base&&Platform.OS!=='web')throw new ApiError('A conexão com sua clínica ainda não está disponível nesta versão. Você pode conhecer o app na demonstração.');
+ if(base&&!/^https:\/\//.test(base)&&!__DEV__)throw new ApiError('A conexão segura com a clínica precisa ser configurada.');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetch(base+'/api/mobile'+query,{method,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined,signal:controller.signal});
+  if(!r.headers.get('content-type')?.includes('application/json'))throw new ApiError('A conexão da clínica está indisponível. Tente novamente mais tarde.',r.status);
+  const result=await r.json();if(!r.ok)throw new ApiError(result.error||'Não foi possível concluir.',r.status);return result;
+ }catch(e){if(e instanceof ApiError)throw e;throw new ApiError('Não foi possível conectar. Verifique sua internet e tente novamente.')}finally{clearTimeout(timeout)}
+}
+export const fetchSnapshot=(token:string)=>request<MobileSnapshot>(token);
+export const redeem=(code:string)=>request<{token:string}>(null,'',{action:'redeem',code:code.trim()});
+export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});
+export function photoSource(path:string,token:string|null){
+ if(!path)return undefined;
+ // Tenant uploads go through a bearer-authenticated file route. Never send tokens to other hosts.
+ if(path.startsWith('/api/files?')&&(base||Platform.OS==='web')&&token){const key=new URL('https://local'+path).searchParams.get('key');return key?{uri:base+'/api/mobile/file?key='+encodeURIComponent(key),headers:{Authorization:'Bearer '+token}}:undefined;}
+ return undefined;
+}

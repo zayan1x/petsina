@@ -1,5 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {env} from 'cloudflare:workers';
+import {verifyAccess} from '@/lib/access-jwt';
+
+export function usesCloudflareAccess(){return env.AUTH_MODE==='cloudflare-access'||process.env.PETSINA_DEPLOY_TARGET==='cloudflare';}
 
 export type ChatGPTUser = {
   userId: string;
@@ -20,6 +24,11 @@ const CALLBACK_PATH = "/callback";
 
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
   const requestHeaders = await headers();
+  if(usesCloudflareAccess()){
+    if(!env.CF_ACCESS_TEAM_DOMAIN||!env.CF_ACCESS_AUD)return null;
+    const cookie=requestHeaders.get('cookie')?.split(';').map(v=>v.trim()).find(v=>v.startsWith('CF_Authorization='))?.slice('CF_Authorization='.length);
+    return verifyAccess(requestHeaders.get('cf-access-jwt-assertion')||cookie||'',env.CF_ACCESS_TEAM_DOMAIN,env.CF_ACCESS_AUD);
+  }
   const userId = requestHeaders.get(USER_ID_HEADER);
   const email = requestHeaders.get(USER_EMAIL_HEADER);
   if (!userId || !email) return null;
@@ -49,11 +58,13 @@ export async function requireChatGPTUser(
 }
 
 export function chatGPTSignInPath(returnTo: string): string {
+  if(usesCloudflareAccess())return '/clinica';
   const safeReturnTo = safeRelativeReturnPath(returnTo);
   return `${SIGN_IN_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
 }
 
 export function chatGPTSignOutPath(returnTo = "/"): string {
+  if(usesCloudflareAccess())return '/cdn-cgi/access/logout';
   const safeReturnTo = safeRelativeReturnPath(returnTo);
   return `${SIGN_OUT_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
 }

@@ -1,11 +1,13 @@
 import {env} from 'cloudflare:workers';
-import {getChatGPTUser} from '@/app/chatgpt-auth';
+import {getChatGPTUser,usesCloudflareAccess} from '@/app/chatgpt-auth';
 import {seedData,roles,TODAY,stages,services,type VetData} from './vet-data';
 export class AppError extends Error {constructor(message:string,public status=400){super(message)}}
 export const database=()=>{if(!env.DB)throw new AppError('O armazenamento está indisponível. Tente novamente.',503);return env.DB};
 export async function context(tenantId?:string|null){
  const user=await getChatGPTUser();if(!user)throw new AppError('Entre para salvar e acessar seus dados.',401);
- const db=database();await db.prepare("INSERT OR IGNORE INTO platform (id,owner_id) VALUES ('owner',?)").bind(user.userId).run();
+ const db=database();
+ // Only the configured SINA owner can initialize a standalone deployment.
+ if(!usesCloudflareAccess()||env.SINA_OWNER_EMAIL?.trim().toLowerCase()===user.email.toLowerCase())await db.prepare("INSERT OR IGNORE INTO platform (id,owner_id) VALUES ('owner',?)").bind(user.userId).run();
  const platform=await db.prepare("SELECT owner_id FROM platform WHERE id='owner'").first<{owner_id:string}>();const isSina=platform?.owner_id===user.userId;
  let tenant:any=tenantId?await db.prepare('SELECT * FROM tenants WHERE id=?').bind(tenantId).first():await db.prepare('SELECT * FROM tenants WHERE owner_id=? ORDER BY rowid LIMIT 1').bind(user.userId).first();
  let member:any=null;
@@ -94,6 +96,8 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  if(kind==='settings'){
   if(id!=='brand')throw new AppError('Configuração de empresa inválida.');
   if(!String(next.name||'').trim()||!/^#[\da-f]{6}$/i.test(String(next.color||'')))throw new AppError('Informe o nome e uma cor válida para a marca.');
+  if(next.mobileBooking!==undefined&&typeof next.mobileBooking!=='boolean')throw new AppError('Configuração de reservas inválida.');
+  if(next.mobileBooking&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileOpen||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileClose||'')||next.mobileOpen>=next.mobileClose))throw new AppError('Informe um horário de abertura anterior ao encerramento.');
  }
  if(kind==='blocks'&&(!next.date||!next.time||!next.end||next.end<=next.time))throw new AppError('Informe um intervalo de bloqueio válido.');
  if(kind==='coupons'&&(!next.code||Number(next.discount)<0||Number(next.discount)>100))throw new AppError('Informe um código e um desconto entre 0 e 100%.');

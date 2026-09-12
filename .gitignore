@@ -46,3 +46,22 @@ next-env.d.ts
 /work/
 
 *.tsbuildinfo
+
+# Native app: dependencies, generated projects, credentials and build output
+/mobile/node_modules/
+/mobile/.expo/
+/mobile/dist/
+/mobile/android/
+/mobile/ios/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+credentials.json
+!mobile/.env.example
+/mobile/dist-web/
+/public/app-cliente/
+/.cloudflare/
+.dev.vars*
+!cloudflare/production.example.json

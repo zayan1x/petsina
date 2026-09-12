@@ -3,6 +3,8 @@ import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { sites } from "./build/sites-vite-plugin";
+import {readFileSync} from 'node:fs';
+const standalone=process.env.PETSINA_DEPLOY_TARGET==='cloudflare';
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
@@ -51,17 +53,22 @@ export default defineConfig(async () => {
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
   return {
+    define:{'process.env.PETSINA_DEPLOY_TARGET':JSON.stringify(standalone?'cloudflare':'sites')},
     server: {
       ...(managedLinux ? { host: "0.0.0.0", allowedHosts: ["terminal.local"] } : {}),
       ...(isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : {}),
     },
     plugins: [
       vinext(),
-      sites({ mockAuth: !managedLinux }),
+      sites({ mockAuth: !managedLinux&&!standalone }),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
-        config: localBindingConfig,
+        config: standalone?{
+          ...localBindingConfig,
+          ...(process.env.PETSINA_CONFIG_CHECK==='1'?{name:'petsina',vars:{AUTH_MODE:'cloudflare-access'}}:JSON.parse(readFileSync('.cloudflare/production.json','utf8'))),
+          main:'vinext/server/fetch-handler',
+        }:localBindingConfig,
       }),
     ],
   };

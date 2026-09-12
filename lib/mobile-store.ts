@@ -1,0 +1,95 @@
+import {AppError,context,database,mutate} from './vet-store';
+import type {VetData} from './vet-data';
+import {mobileServices,type MobileSnapshot,type Booking} from '../shared/mobile-contract';
+
+const now=()=>Math.floor(Date.now()/1000);
+export const mobileHash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
+const secret=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+type Access={id:string;tenant_id:string;tutor_id:string;token_hash:string;kind:string;expires_at:number};
+export async function issueAccess(tenantId:string,tutorId:string){
+ const ctx=await context(tenantId);
+ if(!['Administrador','Recepcionista'].includes(ctx.role))throw new AppError('Somente a administração ou recepção pode liberar o app.',403);
+ if(!ctx.data.tutors.some(t=>t.id===tutorId))throw new AppError('Tutor não encontrado.',404);
+ const code=secret(),expiresAt=now()+1800;
+ await ctx.db.batch([
+  ctx.db.prepare("DELETE FROM mobile_access WHERE tenant_id=? AND tutor_id=? AND kind='invite'").bind(tenantId,tutorId),
+  ctx.db.prepare('INSERT INTO mobile_access (id,tenant_id,tutor_id,token_hash,kind,created_by,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),tenantId,tutorId,await mobileHash(code),'invite',ctx.user.userId,now(),expiresAt),
+  ctx.db.prepare('DELETE FROM mobile_access WHERE expires_at<?').bind(now()),
+ ]);
+ return {code,expiresAt};
+}
+export async function revokeTutor(tenantId:string,tutorId:string){
+ const ctx=await context(tenantId);
+ if(!['Administrador','Recepcionista'].includes(ctx.role))throw new AppError('Acesso não autorizado.',403);
+ await ctx.db.prepare('DELETE FROM mobile_access WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId).run();
+}
+export async function redeemAccess(code:unknown){
+ if(typeof code!=='string'||!/^[-\w]{32}$/.test(code))throw new AppError('Código inválido ou expirado.',401);
+ const db=database(),token=secret(),hash=await mobileHash(code);
+ const access=await db.prepare("SELECT * FROM mobile_access WHERE token_hash=? AND kind='invite' AND expires_at>?").bind(hash,now()).first<Access>();
+ if(!access)throw new AppError('Código inválido, expirado ou já utilizado.',401);
+ await accessContext(access);
+ // One conditional update consumes the invitation and creates the session atomically.
+ const row=await db.prepare("UPDATE mobile_access SET token_hash=?,kind='session',expires_at=? WHERE id=? AND token_hash=? AND kind='invite' AND expires_at>? RETURNING id").bind(await mobileHash(token),now()+30*86400,access.id,hash,now()).first();
+ if(!row)throw new AppError('Este código já foi utilizado. Solicite outro à clínica.',401);
+ return {token};
+}
+async function accessContext(access:Access){
+ const db=database(),tenant=await db.prepare('SELECT * FROM tenants WHERE id=?').bind(access.tenant_id).first<any>();
+ if(!tenant||tenant.status!=='Ativa')throw new AppError('Acesso à clínica indisponível.',403);
+ const data=JSON.parse(tenant.payload) as VetData,tutor=data.tutors.find(t=>t.id===access.tutor_id);
+ if(!tutor||tutor.active===false)throw new AppError('Acesso do tutor indisponível.',403);
+ return {db,tenant,data,role:'Tutor',isSina:false,tutorId:tutor.id,
+  user:{userId:'mobile:'+tenant.id+':'+tutor.id,displayName:tutor.name,email:tutor.email||'',fullName:tutor.name},access};
+}
+export async function mobileContext(request:Request){
+ const token=request.headers.get('authorization')?.match(/^Bearer ([-\w]{32})$/)?.[1];
+ if(!token)throw new AppError('Entre com o código enviado pela clínica.',401);
+ const access=await database().prepare("SELECT * FROM mobile_access WHERE token_hash=? AND kind='session' AND expires_at>?").bind(await mobileHash(token),now()).first<Access>();
+ if(!access)throw new AppError('Seu acesso expirou. Solicite um novo código à clínica.',401);
+ return accessContext(access);
+}
+type MobileContext=Awaited<ReturnType<typeof mobileContext>>;
+export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
+ const d=ctx.data,b=d.settings[0],t=d.tutors.find(t=>t.id===ctx.tutorId)!;
+ const pets=d.pets.filter(p=>p.tutorId===ctx.tutorId),ids=new Set(pets.map(p=>p.id));
+ const s=(v:unknown)=>String(v??''),n=(v:unknown)=>Number(v)||0,clinical=b.plan!=='Essencial';
+ const own=(kind:string)=>d[kind].filter(r=>ids.has(r.petId));
+ return {tenantId:ctx.tenant.id,revision:ctx.tenant.revision,
+  clinic:{name:s(b.name),subtitle:s(b.subtitle),color:/^#[a-f\d]{6}$/i.test(b.color)?b.color:'#087f65',logo:s(b.logo),phone:s(b.phone),email:s(b.email),address:s(b.address),showSina:!!b.showSina,bookingEnabled:b.mobileBooking===true,clinicalEnabled:clinical},
+  tutor:{id:t.id,name:s(t.name),email:s(t.email)},
+  pets:pets.map(p=>({id:p.id,name:s(p.name),species:s(p.species),breed:s(p.breed),sex:s(p.sex),birth:s(p.birth),weight:n(p.weight),allergies:s(p.allergies),photo:s(p.photo)})),
+  appointments:own('appointments').map(a=>({id:a.id,petId:s(a.petId),date:s(a.date),time:s(a.time),service:s(a.service),professional:s(a.professional),status:s(a.status),unit:s(a.unit)})),
+  vaccines:clinical?own('vaccines').map(v=>({id:v.id,petId:s(v.petId),name:s(v.name),date:s(v.date),next:s(v.next),batch:s(v.batch),professional:s(v.professional),crmv:s(v.crmv)})):[],
+  documents:clinical?own('documents').filter(d=>d.status==='Emitido').map(d=>({id:d.id,petId:s(d.petId),type:s(d.type),date:s(d.date),content:s(d.content),professional:s(d.professional),crmv:s(d.crmv),verification:s(d.verification)})):[],
+  visits:clinical?own('consultations').filter(c=>c.status==='Finalizado').map(c=>({id:c.id,petId:s(c.petId),date:s(c.date),professional:s(c.professional),reason:s(c.reason),conduct:s(c.conduct)})):[],
+  weights:clinical?own('weights').map(w=>({id:w.id,petId:s(w.petId),date:s(w.date),weight:n(w.weight)})):[],
+  units:d.units.filter(u=>u.active!==false).map(u=>({id:u.id,name:s(u.name)})),
+  professionals:d.team.filter(p=>p.active!==false&&['Veterinário','Banho e tosa'].includes(p.role)).map(p=>({id:p.id,name:s(p.name),role:s(p.role)})),
+ };
+}
+const clinicNow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+export function slots(ctx:MobileContext,date:string,professional:string,service:string,unit:string){
+ const b=ctx.data.settings[0];if(b.mobileBooking!==true)return [];
+ const stamp=clinicNow(),today=stamp.slice(0,10);
+ const candidate=new Date(date+'T12:00:00Z');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(candidate.getTime())||candidate.toISOString().slice(0,10)!==date||date<today||candidate.getTime()>Date.now()+90*86400000)throw new AppError('Escolha uma data nos próximos 90 dias.');
+ if(!ctx.data.units.some(u=>u.name===unit&&u.active!==false))throw new AppError('Selecione uma unidade.');
+ if(!mobileServices.includes(service))throw new AppError('Selecione um serviço.');
+ const role=/Banho|Tosa/.test(service)?'Banho e tosa':'Veterinário';
+ if(!ctx.data.team.some(p=>p.name===professional&&p.role===role&&p.active!==false))throw new AppError('Selecione um profissional para este serviço.');
+ const toMin=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
+ const open=toMin(b.mobileOpen||'09:00'),close=toMin(b.mobileClose||'18:00');
+ const unavailable=ctx.data.appointments.filter(a=>a.date===date&&a.professional===professional&&!['Cancelado','Faltou'].includes(a.status)).map(a=>[toMin(a.time),toMin(a.time)+Number(a.duration||30)]);
+ unavailable.push(...ctx.data.blocks.filter(b=>b.date===date&&b.professional===professional).map(b=>[toMin(b.time),toMin(b.end)]));
+ const result:string[]=[];for(let m=open;m+30<=close;m+=30){const time=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');if(date===today&&time<=stamp.slice(11,16))continue;if(!unavailable.some(([a,b])=>m<b&&m+30>a))result.push(time);}return result;
+}
+export async function book(ctx:MobileContext,body:{revision:number;record:Booking}){
+ const a=body.record;
+ if(!a||typeof a.id!=='string'||!/^[-\w]{16,64}$/.test(a.id)||String(a.notes||'').length>1000)throw new AppError('Agendamento inválido.');
+ if(!ctx.data.pets.some(p=>p.id===a.petId&&p.tutorId===ctx.tutorId))throw new AppError('Selecione um dos seus pets.',403);
+ const previous=ctx.data.appointments.find(p=>p.id===a.id);
+ if(previous){if(previous.petId!==a.petId||previous.date!==a.date||previous.time!==a.time||previous.service!==a.service||previous.professional!==a.professional||previous.unit!==a.unit)throw new AppError('Identificador já utilizado.',409);return;}
+ if(!slots(ctx,a.date,a.professional,a.service,a.unit).includes(a.time))throw new AppError('Este horário não está mais disponível. Atualize a agenda.',409);
+ await mutate(ctx,{action:'save',kind:'appointments',revision:body.revision,record:a});
+}
