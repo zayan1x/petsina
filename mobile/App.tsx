@@ -1,8 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,AppState,BackHandler,Image,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,RefreshControl,ScrollView,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,AppState,BackHandler,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,RefreshControl,ScrollView,Text,View} from 'react-native';
 import {SafeAreaProvider,SafeAreaView,useSafeAreaInsets} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
-import {LinearGradient} from 'expo-linear-gradient';
 import type {MobileSnapshot} from '../shared/mobile-contract';
 import {ApiError,fetchSnapshot,photoSource,redeem,request,session} from './src/api';
 import {clearReminders,reconcileReminders,scheduleReminder,shareDocument} from './src/native';
@@ -11,6 +10,7 @@ import {Action,Card,colors,Icon,RoundButton,Tag,SecureImage,s,type IconName} fro
 import {Home,Pets,Agenda,Health,Profile,PetDetails,type Tab,type Sheet,type ScreenProps} from './src/screens';
 import {BookingForm} from './src/booking';
 import {Onboarding} from './src/onboarding';
+import {SetupFlow} from './src/setup';
 
 export default function App(){return <SafeAreaProvider><PetSina/></SafeAreaProvider>}
 function PetSina(){
@@ -39,7 +39,7 @@ function PetSina(){
  const renderEpoch=epoch.current;
  const screens={home:Home,pets:Pets,agenda:Agenda,health:Health,profile:Profile},Screen=screens[tab];
  return <View style={s.root}><SafeAreaView style={s.frame} edges={['top','left','right']}><StatusBar style="dark"/>
- {boot?<View style={[s.content,{flex:1,justifyContent:'center',alignItems:'center'}]}><ActivityIndicator color={brand}/><Text style={s.muted}>Abrindo o PetSINA...</Text></View>:!data?!token&&!started?<Onboarding onStart={()=>setStarted(true)}/>:<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:Math.max(insets.bottom,32)}}><LinearGradient colors={['#07523f','#0b8265']} style={s.loginHero}><View style={s.between}><Text style={[s.brand,{color:'#fff'}]}>PetSINA</Text><Text style={[s.eyebrow,{color:'#c5e4d6'}]}>FEITO PARA CUIDAR</Text></View><View style={s.loginMark}><Icon name="paw" color={colors.lime} size={38}/></View><Text style={s.loginTitle}>Perto de você.{ '\n'}Perto do seu pet.</Text><Text style={s.heroHint}>A sua clínica e os cuidados de quem você ama,{ '\n'}juntos no seu celular.</Text></LinearGradient><View style={s.content}>{error&&token?<Card><Text style={s.cardTitle}>Vamos reconectar</Text><Text style={s.muted}>{error}</Text><Action title={loading?'Conectando...':'Tentar novamente'} disabled={loading} onPress={()=>void refresh()}/><Action title="Entrar com outro código" secondary onPress={()=>void reset()}/></Card>:<Login onSubmit={login} busy={loading}/>}{!token&&<Action title="Conhecer a área do cliente" icon="sparkles-outline" secondary disabled={loading} onPress={enterDemo}/>}<Text style={[s.small,{textAlign:'center'}]}>PetSINA · desenvolvido pela SINA{ '\n'}Cada clínica, com a sua própria identidade.</Text></View></ScrollView>:<>
+ {boot?<View style={[s.content,{flex:1,justifyContent:'center',alignItems:'center'}]}><ActivityIndicator color={brand}/><Text style={s.muted}>Abrindo o PetSINA...</Text></View>:!data?!token&&!started?<Onboarding onStart={()=>setStarted(true)}/>:!token?<SetupFlow busy={loading} onConnect={login} onDemo={enterDemo}/>:<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:Math.max(insets.bottom,32)}}><View style={s.content}><Card><Text style={s.cardTitle}>Vamos reconectar</Text><Text style={s.muted}>{error||'Não foi possível atualizar os dados da sua clínica.'}</Text><Action title={loading?'Conectando...':'Tentar novamente'} disabled={loading} onPress={()=>void refresh()}/><Action title="Entrar com outro código" secondary onPress={()=>void reset()}/></Card></View></ScrollView>:<>
  <View style={s.header}><View style={[s.row,{flex:1}]}>{photoSource(data.clinic.logo||'',token)?<SecureImage source={photoSource(data.clinic.logo||'',token)} style={{width:38,height:38,borderRadius:12}}/>:<View style={{backgroundColor:brand,width:38,height:38,borderRadius:13,alignItems:'center',justifyContent:'center'}}><Icon name="paw" color="#fff" size={22}/></View>}<View style={s.grow}><Text style={s.brand}>{data.clinic.name}</Text><Text style={[s.eyebrow,{fontSize:8,letterSpacing:1.5}]}>ÁREA DO CLIENTE · MEUS PETS</Text></View></View><RoundButton name="person-outline" label="Meu perfil" onPress={()=>go('profile')}/></View>
  {demo&&<View style={s.demoBar}><Text style={s.demoText}>DEMONSTRAÇÃO · Dados fictícios para conhecer o app</Text></View>}
  <ScrollView key={tab} contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={()=>void refresh()} tintColor={brand}/>}><Screen {...props!}/></ScrollView>
@@ -54,4 +54,3 @@ function PetSina(){
  </ScrollView></KeyboardAvoidingView>{snack}</SafeAreaView></Modal>
  </SafeAreaView></View>
 }
-function Login({onSubmit,busy}:{onSubmit:(code:string)=>Promise<void>;busy:boolean}){const [code,setCode]=useState('');return <View style={{gap:15}}><Text style={s.sectionTitle}>Entre na área do cliente</Text><Text style={s.muted}>Cole o código de acesso que a recepção enviou. Ele conecta você e seus pets à sua clínica.</Text><TextInput accessibilityLabel="Código de acesso da clínica" value={code} onChangeText={setCode} placeholder="Seu código de acesso" placeholderTextColor="#8b998e" autoCapitalize="none" autoCorrect={false} secureTextEntry textContentType="oneTimeCode" style={s.input} onSubmitEditing={()=>{if(code.trim())void onSubmit(code)}}/><Action title={busy?'Conectando...':'Acessar meus pets'} disabled={busy||!code.trim()} icon="arrow-forward" onPress={()=>void onSubmit(code)}/><Text style={s.small}>Ainda não recebeu um código? Peça à recepção da sua clínica.</Text></View>}
