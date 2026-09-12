@@ -2,20 +2,23 @@
   "name": "petsina",
   "account_id": "SUBSTITUA_PELO_ID_DA_CONTA",
   "compatibility_date": "2026-05-15",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "AUTH_MODE": "cloudflare-access",
-    "CF_ACCESS_TEAM_DOMAIN": "https://SUA-EQUIPE.cloudflareaccess.com",
-    "CF_ACCESS_AUD": "SUBSTITUA_PELO_AUD_DA_APLICACAO_ACCESS",
+    "AUTH_MODE": "staff-codes",
+    "FILE_STORAGE": "d1",
     "SINA_OWNER_EMAIL": "seu-email@example.com"
   },
-  "d1_databases": [{
-    "binding": "DB",
-    "database_name": "petsina-db",
-    "database_id": "SUBSTITUA_PELO_ID_DO_BANCO",
-    "migrations_dir": "../drizzle"
-  }],
-  "r2_buckets": [{"binding": "BUCKET", "bucket_name": "petsina-files"}]
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "petsina-db",
+      "database_id": "SUBSTITUA_PELO_ID_DO_BANCO",
+      "migrations_dir": "../drizzle"
+    }
+  ],
+  "r2_buckets": []
 }

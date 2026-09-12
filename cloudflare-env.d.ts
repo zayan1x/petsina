@@ -6,5 +6,6 @@ declare namespace Cloudflare {
     CF_ACCESS_TEAM_DOMAIN?: string;
     CF_ACCESS_AUD?: string;
     SINA_OWNER_EMAIL?: string;
+    FILE_STORAGE?: string;
   }
 }

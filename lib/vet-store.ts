@@ -1,14 +1,15 @@
 import {env} from 'cloudflare:workers';
-import {getChatGPTUser,usesCloudflareAccess} from '@/app/chatgpt-auth';
+import {getChatGPTUser,usesStandaloneAuth} from '@/app/chatgpt-auth';
 import {seedData,roles,TODAY,stages,services,type VetData} from './vet-data';
 export class AppError extends Error {constructor(message:string,public status=400){super(message)}}
 export const database=()=>{if(!env.DB)throw new AppError('O armazenamento está indisponível. Tente novamente.',503);return env.DB};
 export async function context(tenantId?:string|null){
  const user=await getChatGPTUser();if(!user)throw new AppError('Entre para salvar e acessar seus dados.',401);
+ if(user.scopeTenant){if(tenantId&&tenantId!==user.scopeTenant)throw new AppError('Sem acesso a esta empresa.',403);tenantId=user.scopeTenant;}
  const db=database();
  // Only the configured SINA owner can initialize a standalone deployment.
- if(!usesCloudflareAccess()||env.SINA_OWNER_EMAIL?.trim().toLowerCase()===user.email.toLowerCase())await db.prepare("INSERT OR IGNORE INTO platform (id,owner_id) VALUES ('owner',?)").bind(user.userId).run();
- const platform=await db.prepare("SELECT owner_id FROM platform WHERE id='owner'").first<{owner_id:string}>();const isSina=platform?.owner_id===user.userId;
+ if(!usesStandaloneAuth()||!user.scopeTenant&&env.SINA_OWNER_EMAIL?.trim().toLowerCase()===user.email.toLowerCase())await db.prepare("INSERT OR IGNORE INTO platform (id,owner_id) VALUES ('owner',?)").bind(user.userId).run();
+ const platform=await db.prepare("SELECT owner_id FROM platform WHERE id='owner'").first<{owner_id:string}>();const isSina=!user.scopeTenant&&platform?.owner_id===user.userId;
  let tenant:any=tenantId?await db.prepare('SELECT * FROM tenants WHERE id=?').bind(tenantId).first():await db.prepare('SELECT * FROM tenants WHERE owner_id=? ORDER BY rowid LIMIT 1').bind(user.userId).first();
  let member:any=null;
  if(!tenant&&tenantId)throw new AppError('Empresa não encontrada ou acesso indisponível.',404);

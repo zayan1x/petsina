@@ -1,52 +1,46 @@
-# PetSINA na Cloudflare
+# PetSINA na Cloudflare Free
 
-O destino é **Cloudflare Workers**, com D1 para registros e R2 privado para anexos. O mesmo Worker entrega `/` (escolha de acesso), `/cliente` (app do tutor), `/clinica` (painel) e as APIs. Não é um projeto estático de Pages e não gera `.next/routes-manifest.json`.
+A publicação usa somente **Workers Free e D1**. Não depende de R2, Cloudflare Access/Zero Trust, cartão, assinatura paga nem cobrança automática por excedente. A conta deve permanecer no plano Workers Free. Ao atingir suas cotas, as operações falham até o limite reiniciar; não há upgrade automático.
 
-## Preparação local
-
-Requer Node >= 22.13. Instale as duas aplicações:
-
-```sh
-npm ci
-npm --prefix mobile ci
-npm run check:cloudflare
-npm run test:access
-```
-
-`check:cloudflare` compila cliente e servidor usando recursos locais, com o login da equipe bloqueado. Não publica nada. Para conferir o resultado local, execute `npm start -- --port 8787` e `node scripts/verify-cloudflare-http.mjs`. O desenvolvimento habitual usa `npm run build:client` e `npm run dev`; o login fictício do Sites só existe nessa prévia local.
-
-## Conectar a conta e os recursos
-
-1. Entre pelo fluxo oficial `npx wrangler login` e confira a conta com `npx wrangler whoami`.
-2. Confira recursos existentes antes de criar: `npx wrangler d1 list` e `npx wrangler r2 bucket list`. Para uma instalação nova, crie `petsina-db` com `npx wrangler d1 create petsina-db` e `petsina-files` com `npx wrangler r2 bucket create petsina-files`. Se houver várias contas, selecione a conta da SINA. O bucket deve permanecer privado; os arquivos são servidos pelas APIs autenticadas.
-3. Em Workers & Pages, confira o subdomínio `workers.dev` da conta. A URL prevista é `petsina.<subdominio>.workers.dev`.
-4. Configure Cloudflare Access conforme a seção seguinte.
-5. Copie `cloudflare/production.example.json` para `.cloudflare/production.json`, substituindo conta, banco, bucket, domínio da equipe Access, AUD e e-mail administrador pelos valores reais. A pasta `.cloudflare` está fora do Git. Não coloque tokens de API nesse arquivo.
-
-O provisionamento de recursos pode exigir habilitar produtos ou um meio de pagamento na conta. Uma alteração de plano precisa ser decidida pelo titular; o código não contrata planos.
-
-## Login da equipe
-
-Em Zero Trust, configure um provedor One-time PIN ou um provedor de identidade já usado pela SINA. Crie uma aplicação **Self-hosted** para o hostname do PetSINA e o caminho `/clinica`. Use uma política Allow que inclua apenas os e-mails liberados. Copie o Application Audience (AUD) para `CF_ACCESS_AUD` e a origem `https://<equipe>.cloudflareaccess.com` para `CF_ACCESS_TEAM_DOMAIN`.
-
-Proteja somente a entrada da clínica. A home, `/cliente`, `/app-cliente/*` e `/api/mobile*` precisam continuar acessíveis sem uma sessão Access; os clientes usam códigos e sessões próprios. Evite habilitar a proteção de todo o Worker, que bloquearia o app nativo. Cadastre o hostname/caminho também no Access ao adicionar um domínio próprio.
-
-O servidor verifica assinatura, emissor, audiência e validade do JWT da Cloudflare, recebido no cabeçalho ou cookie `CF_Authorization`. As APIs da equipe continuam exigindo essa identidade mesmo fora do caminho protegido. Cabeçalhos `oai-authenticated-user-*` enviados pela internet são ignorados nesse destino.
-
-Somente `SINA_OWNER_EMAIL`, após login verificado, pode inicializar a administração de uma base nova. Outros profissionais precisam do e-mail liberado no Access **e** de vínculo ativo na equipe da clínica. Não altere o e-mail de inicialização como forma de transferir uma administração já existente.
+O mesmo endereço entrega a home, a área do tutor em /cliente, o painel em /clinica e as APIs. É um Worker dinâmico, não uma exportação estática para Pages. O build não produz .next/routes-manifest.json.
 
 ## Publicar
 
-```sh
-npm run deploy:cloudflare
-```
+Requer Node >= 22.13. Instale a raiz com npm ci e o app com npm --prefix mobile ci. Conecte a conta com npx wrangler login. Confira o plano Free no painel Cloudflare.
 
-O comando valida a configuração, recompila, aplica as migrações versionadas ao D1 remoto e publica o Worker com os arquivos do cliente. Ele recusa a configuração fictícia de teste. As migrações adicionam tabelas; não enviam os dados locais. Uma base nova cria uma clínica fictícia Petvia no primeiro acesso do administrador, que pode criar a clínica real em Administração SINA.
+Crie o banco com npx wrangler d1 create petsina-db, caso ainda não exista. Copie cloudflare/production.example.json para .cloudflare/production.json e preencha a conta, o ID real do banco e o e-mail do administrador SINA. A configuração exige AUTH_MODE=staff-codes, FILE_STORAGE=d1 e nenhuma vinculação R2.
 
-Após publicar, confira a home e a área do cliente, entre em `/clinica`, gere um código de teste em Configurações → App PetSINA e valide a entrada do tutor. Confira também que arquivos privados e gravações anônimas são recusados. O script `verify-cloudflare-http.mjs` aceita `PETSINA_VERIFY_URL` com a origem HTTPS publicada para esses testes de recusa, sem inserir registros.
+Execute **npm run deploy:cloudflare**. O comando recompila o app e o painel, aplica as migrações, publica o Worker e prepara o primeiro acesso administrativo, se ainda não existir um ativo. Ele recusa as configurações fictícias de teste e o uso de R2. Credenciais e a configuração local ficam em .cloudflare, fora do Git.
 
-## Aplicativo das lojas
+## Entrar e liberar a equipe
 
-A versão web em `/cliente` usa a API do próprio domínio. Nos builds nativos, configure `EXPO_PUBLIC_API_URL` com a origem HTTPS publicada. O código Android/iOS está em `mobile/`; a publicação na Cloudflare não gera nem envia o aplicativo às lojas. As etapas de assinatura, testes em aparelhos e envio estão em `mobile/README.md`.
+O primeiro código da administração fica no arquivo local **.cloudflare/acesso-administrador.txt**. Ele vale por 30 minutos e funciona uma vez. Cole-o em Sou da clínica. Não publique esse arquivo ou código. O e-mail identifica o titular do acesso; não há verificação nem envio automático por e-mail nessa versão.
 
-Referências: [Vinext no Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/), [Access por hostname e caminho](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), [validação do JWT](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/).
+Depois de entrar, use **Configurações → Acesso da equipe** para gerar códigos para profissionais ativos. Entregue cada código ao profissional correto por um canal privado. As sessões duram 7 dias e ficam em cookie HttpOnly, Secure e SameSite=Lax em produção. O servidor guarda apenas hashes dos códigos e tokens.
+
+Os acessos emitidos por uma clínica ficam restritos àquela empresa, mesmo que o mesmo e-mail tenha cadastros em outras. Apenas a administração SINA pode emitir um acesso de plataforma para o próprio titular. A revogação encerra códigos pendentes e sessões daquele profissional na clínica. Remover sua permissão no cadastro também impede o acesso aos dados.
+
+Se o titular perder todos os acessos, um operador autorizado da conta Cloudflare pode gerar outro com **npm run access:owner**. O novo código fica no mesmo arquivo local; as sessões antigas não são encerradas automaticamente. Não altere SINA_OWNER_EMAIL para transferir uma administração existente.
+
+O primeiro login do titular inicializa a clínica fictícia Petvia; crie a clínica real em Administração SINA. Os tutores entram em /cliente com os códigos próprios gerados em Configurações → App PetSINA. Os dois tipos de acesso não são intercambiáveis.
+
+## Arquivos e limites gratuitos
+
+Fotos e PDFs ficam em uma tabela D1 separada dos registros clínicos. Cada arquivo tem limite de **1 MB**, com uma reserva total de **100 MB para anexos** nesta instalação. Essa reserva preserva espaço para cadastros e agenda. Arquivos são entregues somente por rotas autenticadas. Encher o espaço recusa novos uploads; não ativa cobrança.
+
+O Workers Free inclui 100 mil requisições por dia e 10 ms de CPU por requisição. D1 Free inclui 5 milhões de linhas lidas/dia, 100 mil escritas/dia e 500 MB por banco. Processamento pesado e grande volume podem exigir reorganizar o aplicativo; esta configuração não muda para um plano pago.
+
+## Verificar localmente
+
+- npm run check:cloudflare: compila com banco fictício local, sem publicar.
+- npm run test:access: verifica tokens criptográficos do provedor legado e a recusa de configuração de publicação incompatível com o modo gratuito.
+- node --experimental-strip-types scripts/verify-free.mjs: testa o Worker compilado com D1 isolado em memória. Confere códigos de uso único, concorrência, sessão restrita à clínica, revogação, logout, expiração, arquivos privados, limite de tamanho e reserva de armazenamento. Não usa o banco remoto.
+- node scripts/verify-cloudflare-http.mjs: verifica as entradas e recusas de acesso. Use PETSINA_VERIFY_URL com a origem HTTPS publicada; este teste não insere registros.
+
+Para o desenvolvimento habitual, npm run build:client seguido de npm run dev mantém o login fictício local do scaffold. Esse login não é aceito na publicação Cloudflare.
+
+## Android e iPhone
+
+A área /cliente usa a API do próprio domínio. Nos builds nativos, EXPO_PUBLIC_API_URL deve conter a origem HTTPS publicada. Publicar na Cloudflare não gera binários nem envia o aplicativo às lojas; veja mobile/README.md para essas etapas.
+
+Fontes: [Workers Free](https://developers.cloudflare.com/workers/platform/pricing/), [limites de D1](https://developers.cloudflare.com/d1/platform/limits/), [comportamento ao atingir a cota](https://developers.cloudflare.com/d1/observability/debug-d1/).

@@ -1,0 +1,40 @@
+import {env} from 'cloudflare:workers';
+import {newToken,tokenHash,validToken,cookieToken} from './opaque-token';
+export const staffCookie='__Host-petsina_staff';
+const localCookie='petsina_staff_local',sessionSeconds=7*24*60*60;
+export class StaffAuthError extends Error{constructor(message:string,public status=400){super(message)}}
+function db(){if(!env.DB)throw new StaffAuthError('A conexão está indisponível.',503);return env.DB;}
+export function staffToken(cookie:string|null){return cookieToken(cookie,staffCookie);}
+export async function readStaffUser(token:string){
+ if(!validToken(token))return null;
+ const row=await db().prepare("SELECT user_id,email,scope FROM staff_access WHERE token_hash=? AND kind='session' AND expires_at>?").bind(await tokenHash(token),Date.now()).first<{user_id:string,email:string,scope:string}>();
+ if(!row)return null;
+ return {userId:row.user_id,email:row.email,displayName:row.email,fullName:null,scopeTenant:row.scope==='platform'?undefined:row.scope};
+}
+export function requestStaffToken(request:Request){const url=new URL(request.url);return cookieToken(request.headers.get('cookie'),isLocal(url)?localCookie:staffCookie);}
+function isLocal(url:URL){return ['localhost','127.0.0.1','[::1]'].includes(url.hostname);}
+export function staffSessionCookie(request:Request,token:string,clear=false){
+ const url=new URL(request.url),local=isLocal(url);
+ if(!local&&url.protocol!=='https:')throw new StaffAuthError('Use a conexão HTTPS.',400);
+ return `${local?localCookie:staffCookie}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear?0:sessionSeconds}${local?'':'; Secure'}`;
+}
+export function requireSameOrigin(request:Request){
+ if(request.headers.get('origin')!==new URL(request.url).origin)throw new StaffAuthError('Origem não autorizada.',403);
+}
+export async function redeemStaffCode(code:unknown){
+ if(!validToken(code))throw new StaffAuthError('Código inválido, expirado ou já utilizado.',401);
+ const token=newToken(),now=Date.now();
+ // One atomic update both consumes the invitation and creates its session.
+ const result=await db().prepare("UPDATE staff_access SET token_hash=?,kind='session',expires_at=? WHERE token_hash=? AND kind='invite' AND expires_at>? RETURNING id")
+ .bind(await tokenHash(token),now+sessionSeconds*1000,await tokenHash(code),now).first();
+ if(!result)throw new StaffAuthError('Código inválido, expirado ou já utilizado.',401);
+ return token;
+}
+export async function logoutStaff(token:string){if(validToken(token))await db().prepare("DELETE FROM staff_access WHERE token_hash=? AND kind='session'").bind(await tokenHash(token)).run();}
+export async function issueStaffCode(email:string,scope:string,createdBy:string){
+ const code=newToken(),now=Date.now();
+ await db().prepare('INSERT INTO staff_access(id,user_id,email,scope,token_hash,kind,created_by,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?)')
+ .bind(crypto.randomUUID(),'staff:'+await tokenHash(email),email,scope,await tokenHash(code),'invite',createdBy,now,now+30*60*1000).run();
+ return code;
+}
+export async function revokeStaffCodes(email:string,scope:string){await db().prepare('DELETE FROM staff_access WHERE email=? AND scope=?').bind(email,scope).run();}

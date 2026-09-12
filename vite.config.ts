@@ -66,7 +66,7 @@ export default defineConfig(async () => {
         inspectorPort: false,
         config: standalone?{
           ...localBindingConfig,
-          ...(process.env.PETSINA_CONFIG_CHECK==='1'?{name:'petsina',vars:{AUTH_MODE:'cloudflare-access'}}:JSON.parse(readFileSync('.cloudflare/production.json','utf8'))),
+          ...(process.env.PETSINA_CONFIG_CHECK==='1'?{name:'petsina',r2_buckets:[],vars:{AUTH_MODE:'staff-codes',FILE_STORAGE:'d1',SINA_OWNER_EMAIL:'owner@example.com'}}:JSON.parse(readFileSync('.cloudflare/production.json','utf8'))),
           main:'vinext/server/fetch-handler',
         }:localBindingConfig,
       }),

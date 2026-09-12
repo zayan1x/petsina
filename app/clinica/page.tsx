@@ -1,7 +1,11 @@
 import AppShell from '../app-shell';
-import {getChatGPTUser,usesCloudflareAccess} from '../chatgpt-auth';
+import {getChatGPTUser,usesStandaloneAuth,usesStaffCodes} from '../chatgpt-auth';
+import StaffLogin from '../staff-login';
 export const dynamic='force-dynamic';
 export default async function Clinic(){
- if(usesCloudflareAccess()&&!await getChatGPTUser())return <main className="entry-page"><section className="entry-wrap"><p className="entry-kicker">PETSINA · EQUIPE</p><h1>Acesso protegido da clínica</h1><p>A conexão segura da equipe ainda precisa ser concluída. Fale com a administração SINA para liberar seu e-mail.</p><a className="btn primary" href="/">Voltar aos acessos</a></section></main>;
+ if(usesStandaloneAuth()&&!await getChatGPTUser()){
+  if(usesStaffCodes())return <StaffLogin/>;
+  return <main className="entry-page"><section className="entry-wrap"><p className="entry-kicker">PETSINA · EQUIPE</p><h1>Acesso protegido da clínica</h1><p>A conexão segura da equipe ainda precisa ser concluída. Fale com a administração SINA para liberar seu acesso.</p><a className="btn primary" href="/">Voltar aos acessos</a></section></main>;
+ }
  return <AppShell/>;
 }

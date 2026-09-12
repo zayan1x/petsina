@@ -33,6 +33,7 @@ Na primeira execução, com o banco local ainda vazio, aplique a migração:
 ```sh
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_reflective_boom_boom.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_elite_silver_samurai.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_cooing_toad.sql
 ```
 
 Esse comando inicial não deve ser repetido sobre tabelas já criadas. Em seguida, inicie a prévia:
@@ -41,7 +42,7 @@ Esse comando inicial não deve ser repetido sobre tabelas já criadas. Em seguid
 npm run dev
 ```
 
-Abra o endereço informado no terminal, normalmente `http://localhost:5173/`. No desenvolvimento local, **Entrar na clínica** utiliza a identidade fictícia do ambiente de testes. A publicação na Cloudflare usa autenticação própria da Cloudflare para a equipe.
+Abra o endereço informado no terminal, normalmente `http://localhost:5173/`. No desenvolvimento local, **Entrar na clínica** utiliza a identidade fictícia do ambiente de testes. Na Cloudflare Free, a equipe entra com códigos de uso único emitidos pela administração, com acesso por 7 dias.
 
 ## Arquivos incluídos
 
@@ -58,6 +59,6 @@ O ZIP contém o código e as instruções. Dependências instaladas, credenciais
 
 O código passou pela verificação TypeScript, pela compilação de produção e pelos testes locais dos principais fluxos de persistência e integridade. Não houve teste visual automatizado no navegador.
 
-A hospedagem escolhida é a Cloudflare. O código e os comandos estão preparados; a configuração da conta e o envio estão descritos em `CLOUDFLARE.md`. O arquivo `.openai/hosting.json` preserva a identificação original do projeto, sem impedir a publicação direta na Cloudflare.
+A hospedagem escolhida é a Cloudflare Free, sem ativação de R2, Zero Trust ou plano pago. O código e os comandos estão preparados; a configuração da conta e o envio estão descritos em `CLOUDFLARE.md`. O arquivo `.openai/hosting.json` preserva a identificação original do projeto, sem impedir a publicação direta na Cloudflare.
 
 Este é um MVP demonstrativo. Login próprio da marca, WhatsApp, pagamentos online, assinatura digital, domínio personalizado e automações externas ainda precisam de integração. Os limites adicionais e os requisitos antes do uso comercial estão descritos em `README.md`.

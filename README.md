@@ -1,6 +1,6 @@
 # SINA · Plataforma veterinária white label
 
-Aplicativo web responsivo em português, com a clínica fictícia Petvia como marca demonstrativa. O destino de publicação escolhido é Cloudflare Workers, com D1 e R2. A configuração original do Sites foi preservada para desenvolvimento. Consulte [CLOUDFLARE.md](CLOUDFLARE.md) para a publicação direta.
+Aplicativo web responsivo em português, com a clínica fictícia Petvia como marca demonstrativa. O destino de publicação escolhido é Cloudflare Workers Free, com D1 para registros e anexos. A configuração original do Sites foi preservada para desenvolvimento. Consulte [CLOUDFLARE.md](CLOUDFLARE.md) para a publicação direta.
 
 O aplicativo nativo **PetSINA**, para Android e iOS, está em [`mobile/`](mobile/README.md). Ele tem a experiência do tutor e carrega a marca da clínica vinculada. A home separa **Sou cliente** (`/cliente`) de **Sou da clínica** (`/clinica`). A migração `0001` adiciona os acessos mobile; em **Configurações → App PetSINA**, a clínica gera códigos de entrada, revoga dispositivos e habilita reservas. A API do app fica em `app/api/mobile`, com contratos compartilhados em `shared/`.
 
@@ -21,11 +21,11 @@ O código mobile e os perfis de build estão preparados, mas ainda não há publ
 - Documentos com a identidade da clínica, dados do pet e tutor, identificação profissional e código do registro. Impressão e salvamento em PDF pelo navegador.
 - Portal do tutor, personalização de marca, equipe, unidades, planos e administração SINA.
 - Autenticação fornecida pela plataforma; autorização verificada no servidor; separação por empresa; revisão otimista para evitar sobrescrita concorrente; auditoria de alterações.
-- D1 para os registros; R2 para fotos e anexos de até 5 MB. Dados de negócio não ficam em localStorage.
+- Na Cloudflare Free, D1 guarda registros e anexos de até 1 MB, com reserva total de 100 MB para arquivos. A configuração original do Sites mantém R2. Dados de negócio não ficam em localStorage.
 
 ## Limites desta primeira versão
 
-Este é um MVP funcional com dados fictícios, ainda sem homologação comercial. Na Cloudflare, a equipe usa Cloudflare Access com validação criptográfica no servidor; somente o e-mail configurado como dono inicializa a administração. Os tutores usam códigos de uso único emitidos pela clínica. O perfil original do Sites mantém seu provedor de identidade para compatibilidade.
+Este é um MVP funcional com dados fictícios, ainda sem homologação comercial. Na Cloudflare Free, a equipe usa códigos de uso único, com sessões restritas por clínica; somente um código administrativo emitido pelo operador Cloudflare inicializa a administração SINA. Não há verificação automática de e-mail. Os tutores usam códigos de uso único emitidos pela clínica. O perfil original do Sites mantém seu provedor de identidade para compatibilidade.
 
 WhatsApp, notificações enviadas fora do aplicativo, gateway de pagamento, cobranças de assinatura, domínio personalizado e assinatura digital não estão conectados. As configurações comerciais e os valores de planos são demonstrativos; nenhum pagamento é processado. O código exibido nos documentos identifica o registro interno e não é uma assinatura nem um verificador público de autenticidade.
 
