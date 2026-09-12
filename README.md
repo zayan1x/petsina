@@ -2,7 +2,7 @@
 
 Aplicativo web responsivo em português, com a clínica fictícia Petvia como marca demonstrativa. O destino de publicação escolhido é Cloudflare Workers Free, com D1 para registros e anexos. A configuração original do Sites foi preservada para desenvolvimento. Consulte [CLOUDFLARE.md](CLOUDFLARE.md) para a publicação direta.
 
-O aplicativo nativo **PetSINA**, para Android e iOS, está em [`mobile/`](mobile/README.md). Ele tem a experiência do tutor e carrega a marca da clínica vinculada. A home separa **Sou cliente** (`/cliente`) de **Sou da clínica** (`/clinica`). A migração `0001` adiciona os acessos mobile; em **Configurações → App PetSINA**, a clínica gera códigos de entrada, revoga dispositivos e habilita reservas. A API do app fica em `app/api/mobile`, com contratos compartilhados em `shared/`.
+O aplicativo nativo **PetSINA**, para Android e iOS, está em [`mobile/`](mobile/README.md). Ele tem a experiência do tutor e carrega a marca da clínica vinculada. A página principal é apenas um espelho do app mobile; o painel separado da equipe continua em `/clinica`. A migração `0001` adiciona os acessos mobile; em **Configurações → App PetSINA**, a clínica gera códigos de entrada, revoga dispositivos e habilita reservas. A API do app fica em `app/api/mobile`, com contratos compartilhados em `shared/`.
 
 O código mobile e os perfis de build estão preparados, mas ainda não há publicação nas lojas nem binários assinados. A API HTTPS será a origem do Worker publicado. Os passos e limites estão no README do aplicativo.
 
