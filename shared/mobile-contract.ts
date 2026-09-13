@@ -1,6 +1,7 @@
 /** Public tutor API. Never expose the administrative tenant payload to the app. */
-export interface Pet {id:string;name:string;species:string;breed:string;sex:string;birth:string;weight:number;allergies:string;photo?:string}
-export interface Appointment {id:string;petId:string;date:string;time:string;service:string;professional:string;status:string;unit:string}
+export interface PetPreferences {food:string;activities:string;personality:string}
+export interface Pet {id:string;name:string;species:string;breed:string;sex:string;birth:string;weight:number;allergies:string;photo?:string;preferences?:PetPreferences}
+export interface Appointment {id:string;petId:string;date:string;time:string;service:string;professional:string;status:string;unit:string;establishment?:string}
 export interface Vaccine {id:string;petId:string;name:string;date:string;next:string;batch:string;professional:string;crmv:string}
 export interface PetDocument {id:string;petId:string;type:string;date:string;content:string;professional:string;crmv:string;verification:string}
 export interface Visit {id:string;petId:string;date:string;professional:string;reason:string;conduct:string}

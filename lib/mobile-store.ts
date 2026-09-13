@@ -40,7 +40,8 @@ async function accessContext(access:Access){
  if(!tenant||tenant.status!=='Ativa')throw new AppError('Acesso à clínica indisponível.',403);
  const data=JSON.parse(tenant.payload) as VetData,tutor=data.tutors.find(t=>t.id===access.tutor_id);
  if(!tutor||tutor.active===false)throw new AppError('Acesso do tutor indisponível.',403);
- return {db,tenant,data,role:'Tutor',isSina:false,tutorId:tutor.id,
+ const profiles=(await db.prepare('SELECT pet_id,food,activities,personality FROM mobile_pet_preferences WHERE tenant_id=? AND tutor_id=?').bind(tenant.id,tutor.id).all<any>()).results;
+ return {db,tenant,data,profiles,role:'Tutor',isSina:false,tutorId:tutor.id,
   user:{userId:'mobile:'+tenant.id+':'+tutor.id,displayName:tutor.name,email:tutor.email||'',fullName:tutor.name},access};
 }
 export async function mobileContext(request:Request){
@@ -51,6 +52,12 @@ export async function mobileContext(request:Request){
  return accessContext(access);
 }
 type MobileContext=Awaited<ReturnType<typeof mobileContext>>;
+export async function savePetPreferences(ctx:MobileContext,body:any){
+ if(!ctx.data.pets.some(p=>p.id===body.petId&&p.tutorId===ctx.tutorId))throw new AppError('Selecione um dos seus pets.',403);
+ const values=['food','activities','personality'].map(key=>body.preferences?.[key]);
+ if(values.some(v=>typeof v!=='string'||v.length>240))throw new AppError('Preencha o perfil com até 240 caracteres por campo.');
+ await ctx.db.prepare('INSERT INTO mobile_pet_preferences (tenant_id,tutor_id,pet_id,food,activities,personality) VALUES (?,?,?,?,?,?) ON CONFLICT(tenant_id,tutor_id,pet_id) DO UPDATE SET food=excluded.food,activities=excluded.activities,personality=excluded.personality').bind(ctx.tenant.id,ctx.tutorId,body.petId,...values).run();
+}
 export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
  const d=ctx.data,b=d.settings[0],t=d.tutors.find(t=>t.id===ctx.tutorId)!;
  const pets=d.pets.filter(p=>p.tutorId===ctx.tutorId),ids=new Set(pets.map(p=>p.id));
@@ -59,7 +66,7 @@ export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
  return {tenantId:ctx.tenant.id,revision:ctx.tenant.revision,
   clinic:{name:s(b.name),subtitle:s(b.subtitle),color:/^#[a-f\d]{6}$/i.test(b.color)?b.color:'#087f65',logo:s(b.logo),phone:s(b.phone),email:s(b.email),address:s(b.address),showSina:!!b.showSina,bookingEnabled:b.mobileBooking===true,clinicalEnabled:clinical},
   tutor:{id:t.id,name:s(t.name),email:s(t.email)},
-  pets:pets.map(p=>({id:p.id,name:s(p.name),species:s(p.species),breed:s(p.breed),sex:s(p.sex),birth:s(p.birth),weight:n(p.weight),allergies:s(p.allergies),photo:s(p.photo)})),
+  pets:pets.map(p=>{const profile=ctx.profiles.find(r=>r.pet_id===p.id);return {id:p.id,name:s(p.name),species:s(p.species),breed:s(p.breed),sex:s(p.sex),birth:s(p.birth),weight:n(p.weight),allergies:s(p.allergies),photo:s(p.photo),preferences:profile?{food:s(profile.food),activities:s(profile.activities),personality:s(profile.personality)}:undefined}}),
   appointments:own('appointments').map(a=>({id:a.id,petId:s(a.petId),date:s(a.date),time:s(a.time),service:s(a.service),professional:s(a.professional),status:s(a.status),unit:s(a.unit)})),
   vaccines:clinical?own('vaccines').map(v=>({id:v.id,petId:s(v.petId),name:s(v.name),date:s(v.date),next:s(v.next),batch:s(v.batch),professional:s(v.professional),crmv:s(v.crmv)})):[],
   documents:clinical?own('documents').filter(d=>d.status==='Emitido').map(d=>({id:d.id,petId:s(d.petId),type:s(d.type),date:s(d.date),content:s(d.content),professional:s(d.professional),crmv:s(d.crmv),verification:s(d.verification)})):[],

@@ -1,5 +1,5 @@
 import {AppError} from '@/lib/vet-store';
-import {mobileContext,mobileSnapshot,redeemAccess,book,slots} from '@/lib/mobile-store';
+import {mobileContext,mobileSnapshot,redeemAccess,book,slots,savePetPreferences} from '@/lib/mobile-store';
 export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(error:unknown)=>reply({error:error instanceof AppError?error.message:'Não foi possível conectar à clínica. Tente novamente.'},error instanceof AppError?error.status:503);
@@ -14,6 +14,7 @@ export async function POST(request:Request){try{
  let body;try{body=JSON.parse(raw)}catch{throw new AppError('Pedido inválido.')}
  if(body.action==='redeem')return reply(await redeemAccess(body.code,body.tenantId));
  const ctx=await mobileContext(request);
+ if(body.action==='pet-profile'){await savePetPreferences(ctx,body);return reply(mobileSnapshot(await mobileContext(request)));}
  if(body.action!=='book')throw new AppError('Operação inválida.');
  await book(ctx,body);return reply(mobileSnapshot(await mobileContext(request)));
 }catch(e){return fail(e)}}

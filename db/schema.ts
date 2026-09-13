@@ -1,4 +1,4 @@
-import {sqliteTable,text,integer,index,blob} from 'drizzle-orm/sqlite-core';
+import {sqliteTable,text,integer,index,blob,primaryKey} from 'drizzle-orm/sqlite-core';
 export const platform = sqliteTable('platform',{id:text('id').primaryKey(),ownerId:text('owner_id').notNull()});
 export const tenants = sqliteTable('tenants',{id:text('id').primaryKey(),ownerId:text('owner_id').notNull(),name:text('name').notNull(),payload:text('payload').notNull(),revision:integer('revision').notNull().default(1),status:text('status').notNull().default('Ativa')},t=>[index('idx_tenants_owner').on(t.ownerId)]);
 export const memberships = sqliteTable('memberships',{id:text('id').primaryKey(),tenantId:text('tenant_id').notNull(),email:text('email').notNull(),role:text('role').notNull(),tutorId:text('tutor_id')},t=>[index('idx_memberships_email').on(t.email)]);
@@ -15,3 +15,7 @@ export const staffAccess=sqliteTable('staff_access',{
 export const uploads=sqliteTable('uploads',{
  key:text('key').primaryKey(),mime:text('mime').notNull(),name:text('name').notNull(),size:integer('size').notNull(),data:blob('data',{mode:'buffer'}).notNull(),
 });
+export const mobilePetPreferences=sqliteTable('mobile_pet_preferences',{
+ tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),petId:text('pet_id').notNull(),
+ food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),
+},t=>[primaryKey({columns:[t.tenantId,t.tutorId,t.petId]})]);

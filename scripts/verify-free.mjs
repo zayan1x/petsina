@@ -55,6 +55,12 @@ try{
  const mobileInvite=await req('/api/mobile/access',{action:'invite',tenantId:a,tutorId:'test-tutor'},owner);assert.equal(mobileInvite.status,200);
  assert.equal((await req('/api/mobile',{action:'redeem',code:mobileInvite.data.code,tenantId:b})).status,409);
  const mobile=await req('/api/mobile',{action:'redeem',code:mobileInvite.data.code});assert.equal(mobile.status,200);const mobileHeaders={Authorization:'Bearer '+mobile.data.token};
+ const profile={food:'Petisco favorito',activities:'Passear',personality:'Curioso'};
+ const updated=await req('/api/mobile',{action:'pet-profile',petId:'test-pet',preferences:profile},'',mobileHeaders);assert.equal(updated.status,200);assert.deepEqual(updated.data.pets.find(p=>p.id==='test-pet').preferences,profile);
+ assert.deepEqual((await req('/api/mobile',null,'',mobileHeaders)).data.pets.find(p=>p.id==='test-pet').preferences,profile);
+ assert.equal((await req('/api/mobile',{action:'pet-profile',petId:'not-owned',preferences:profile},'',mobileHeaders)).status,403);
+ assert.equal((await req('/api/mobile',{action:'pet-profile',petId:'test-pet',preferences:{...profile,food:'x'.repeat(241)}},'',mobileHeaders)).status,400);
+ console.log('PASS personal pet preferences persist and reject unrelated pets or oversized fields.');
  const fileKey=new URL(file.url,origin).searchParams.get('key');const photo=await mf.dispatchFetch(origin+'/api/mobile/file?key='+encodeURIComponent(fileKey),{headers:mobileHeaders});assert.equal(photo.status,200);assert.deepEqual(new Uint8Array(await photo.arrayBuffer()),bytes);
  await sql("INSERT INTO uploads(key,mime,name,size,data) VALUES ('test-quota','image/png','quota-fixture',104857600,X'00')");
  assert.equal((await upload(bytes)).status,409);
