@@ -1,6 +1,6 @@
 import {Platform} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type {Booking,MobileSnapshot} from '../../shared/mobile-contract';
+import type {Booking,MobileSnapshot,Establishment} from '../../shared/mobile-contract';
 
 const base=(process.env.EXPO_PUBLIC_API_URL||'').replace(/\/$/,'');
 const key='petsina.session.v1';
@@ -21,10 +21,13 @@ export async function request<T>(token:string|null,query='',body?:unknown,method
  }catch(e){if(e instanceof ApiError)throw e;throw new ApiError('Não foi possível conectar. Verifique sua internet e tente novamente.')}finally{clearTimeout(timeout)}
 }
 export const fetchSnapshot=(token:string)=>request<MobileSnapshot>(token);
-export const redeem=(code:string)=>request<{token:string}>(null,'',{action:'redeem',code:code.trim()});
+export const redeem=(code:string,tenantId?:string)=>request<{token:string}>(null,'',{action:'redeem',code:code.trim(),tenantId});
+export const searchEstablishments=(query:string)=>request<{establishments:Establishment[]}>(null,'/establishments?q='+encodeURIComponent(query));
 export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});
 export function photoSource(path:string,token:string|null){
  if(!path)return undefined;
+ if(path==='demo:dog')return require('../assets/onboarding-dog-park.jpg');
+ if(path==='demo:cat')return require('../assets/onboarding-cat-home.jpg');
  // Tenant uploads go through a bearer-authenticated file route. Never send tokens to other hosts.
  if(path.startsWith('/api/files?')&&(base||Platform.OS==='web')&&token){const key=new URL('https://local'+path).searchParams.get('key');return key?{uri:base+'/api/mobile/file?key='+encodeURIComponent(key),headers:{Authorization:'Bearer '+token}}:undefined;}
  return undefined;

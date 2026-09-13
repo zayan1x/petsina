@@ -10,6 +10,7 @@ export function MobileSettings(){
  const {data,tenantId,authenticated,user,save}=useClinic();
  const [tutorId,setTutor]=useState(data.tutors[0]?.id||''),[code,setCode]=useState(''),[pending,setPending]=useState(false),[confirm,setConfirm]=useState(false);
  const b=data.settings[0], [enabled,setEnabled]=useState(!!b.mobileBooking),[open,setOpen]=useState(b.mobileOpen||'09:00'),[close,setClose]=useState(b.mobileClose||'18:00');
+ const [directory,setDirectory]=useState(b.mobileDirectory===true);
  const admin=user?.role==='Administrador';
  async function access(action:string){setPending(true);try{
   const r=await fetch('/api/mobile/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,tenantId,tutorId})});const result:any=await r.json();if(!r.ok)throw new Error(result.error);
@@ -27,9 +28,11 @@ export function MobileSettings(){
   </div></Panel>
   <Panel title="Agendamentos pelo aplicativo" subtitle="Defina quando os clientes podem reservar um horário."><div className="padded">
   <label className="switch-field"><Switch disabled={!admin} checked={enabled} onCheckedChange={setEnabled}/>Permitir reservas pelo PetSINA</label>
+  <label className="switch-field"><Switch disabled={!admin} checked={directory} onCheckedChange={setDirectory}/>Mostrar estabelecimento na busca do aplicativo</label>
+  <p className="form-hint">Ao ativar, nome, descrição, endereço e telefone da empresa aparecem na busca. Os cadastros dos clientes continuam privados.</p>
   <div className="form-grid mt"><Field label="Abertura" type="time" value={open} onChange={setOpen}/><Field label="Encerramento" type="time" value={close} onChange={setClose}/></div>
   <p className="form-hint">Reservas de 30 minutos, nos próximos 90 dias, no horário de Brasília. Use os bloqueios da agenda para fechar folgas, feriados e intervalos. A disponibilidade considera todas as unidades do profissional.</p>
-  <Btn primary disabled={!admin||pending} onClick={()=>{setPending(true);void save('settings',{id:'brand',mobileBooking:enabled,mobileOpen:open,mobileClose:close}).catch(()=>{}).finally(()=>setPending(false))}}>Salvar disponibilidade</Btn>
+  <Btn primary disabled={!admin||pending} onClick={()=>{setPending(true);void save('settings',{id:'brand',mobileBooking:enabled,mobileDirectory:directory,mobileOpen:open,mobileClose:close}).catch(()=>{}).finally(()=>setPending(false))}}>Salvar configurações do app</Btn>
   <div className="notice mt"><Icon name="Info"/><span>O aplicativo está em preparação. A disponibilização nas lojas e o endereço público da conexão serão configurados pela SINA.</span></div>
   </div></Panel></div>
 }

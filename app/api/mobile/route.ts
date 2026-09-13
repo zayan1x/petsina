@@ -12,7 +12,7 @@ export async function POST(request:Request){try{
  if(Number(request.headers.get('content-length'))>5000)throw new AppError('Pedido muito grande.',413);
  const raw=await request.text();if(raw.length>5000)throw new AppError('Pedido muito grande.',413);
  let body;try{body=JSON.parse(raw)}catch{throw new AppError('Pedido inválido.')}
- if(body.action==='redeem')return reply(await redeemAccess(body.code));
+ if(body.action==='redeem')return reply(await redeemAccess(body.code,body.tenantId));
  const ctx=await mobileContext(request);
  if(body.action!=='book')throw new AppError('Operação inválida.');
  await book(ctx,body);return reply(mobileSnapshot(await mobileContext(request)));

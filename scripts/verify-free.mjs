@@ -26,6 +26,15 @@ try{
  await save(a,'team',{id:'test-shared',name:'Shared Admin',role:'Administrador',email:'shared@example.com',active:true});
  let current=await snapshot(a);const company=await req('/api/clinic',{tenantId:a,revision:current.revision,action:'company',kind:'companies',record:{name:'Isolated B'}},owner);assert.equal(company.status,200);const b=company.data.createdTenant;
  await save(b,'team',{id:'test-shared',name:'Shared Admin',role:'Administrador',email:'shared@example.com',active:true});
+ assert.deepEqual((await req('/api/mobile/establishments?q=Visible')).data.establishments,[]);
+ const settings=(await snapshot(a)).data.settings[0];
+ await save(a,'settings',{...settings,name:'Visible Test Vet',mobileDirectory:true});
+ const directory=await req('/api/mobile/establishments?q=visible');assert.equal(directory.status,200);assert.equal(directory.data.establishments.length,1);assert.equal(directory.data.establishments[0].id,a);
+ assert.deepEqual(Object.keys(directory.data.establishments[0]).sort(),['address','id','name','phone','subtitle']);
+ assert.deepEqual((await req('/api/mobile/establishments?q=%25')).data.establishments,[]);
+ await db.prepare("UPDATE tenants SET status='Pausada' WHERE id=?").bind(a).run();assert.deepEqual((await req('/api/mobile/establishments?q=visible')).data.establishments,[]);
+ await db.prepare("UPDATE tenants SET status='Ativa' WHERE id=?").bind(a).run();
+ console.log('PASS opt-in establishment search, public field restriction, literal queries and paused clinic exclusion.');
  const invite=async(id,email='shared@example.com',cookie=owner)=>req('/api/staff/access',{action:'invite',tenantId:id,email},cookie);
  const issued=await invite(a);assert.equal(issued.status,200);const raced=await Promise.all([redeem(issued.data.code),redeem(issued.data.code)]);assert.deepEqual(raced.map(r=>r.status).sort(),[200,401]);const staff=raced.find(r=>r.status===200).cookie;
  assert.equal((await req('/api/clinic',null,staff)).data.tenantId,a);assert.equal((await req('/api/clinic',null,staff)).data.user.isSina,false);
@@ -44,6 +53,7 @@ try{
  assert.equal((await upload(bytes,'image/svg+xml')).status,400);
  await save(a,'pets',{id:'test-pet',photo:file.url});
  const mobileInvite=await req('/api/mobile/access',{action:'invite',tenantId:a,tutorId:'test-tutor'},owner);assert.equal(mobileInvite.status,200);
+ assert.equal((await req('/api/mobile',{action:'redeem',code:mobileInvite.data.code,tenantId:b})).status,409);
  const mobile=await req('/api/mobile',{action:'redeem',code:mobileInvite.data.code});assert.equal(mobile.status,200);const mobileHeaders={Authorization:'Bearer '+mobile.data.token};
  const fileKey=new URL(file.url,origin).searchParams.get('key');const photo=await mf.dispatchFetch(origin+'/api/mobile/file?key='+encodeURIComponent(fileKey),{headers:mobileHeaders});assert.equal(photo.status,200);assert.deepEqual(new Uint8Array(await photo.arrayBuffer()),bytes);
  await sql("INSERT INTO uploads(key,mime,name,size,data) VALUES ('test-quota','image/png','quota-fixture',104857600,X'00')");

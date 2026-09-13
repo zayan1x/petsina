@@ -23,11 +23,12 @@ export async function revokeTutor(tenantId:string,tutorId:string){
  if(!['Administrador','Recepcionista'].includes(ctx.role))throw new AppError('Acesso não autorizado.',403);
  await ctx.db.prepare('DELETE FROM mobile_access WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId).run();
 }
-export async function redeemAccess(code:unknown){
+export async function redeemAccess(code:unknown,selectedTenant?:unknown){
  if(typeof code!=='string'||!/^[-\w]{32}$/.test(code))throw new AppError('Código inválido ou expirado.',401);
  const db=database(),token=secret(),hash=await mobileHash(code);
  const access=await db.prepare("SELECT * FROM mobile_access WHERE token_hash=? AND kind='invite' AND expires_at>?").bind(hash,now()).first<Access>();
  if(!access)throw new AppError('Código inválido, expirado ou já utilizado.',401);
+ if(selectedTenant!==undefined&&(typeof selectedTenant!=='string'||selectedTenant!==access.tenant_id))throw new AppError('Este código pertence a outro estabelecimento. Confira a clínica selecionada.',409);
  await accessContext(access);
  // One conditional update consumes the invitation and creates the session atomically.
  const row=await db.prepare("UPDATE mobile_access SET token_hash=?,kind='session',expires_at=? WHERE id=? AND token_hash=? AND kind='invite' AND expires_at>? RETURNING id").bind(await mobileHash(token),now()+30*86400,access.id,hash,now()).first();

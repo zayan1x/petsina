@@ -98,6 +98,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   if(id!=='brand')throw new AppError('Configuração de empresa inválida.');
   if(!String(next.name||'').trim()||!/^#[\da-f]{6}$/i.test(String(next.color||'')))throw new AppError('Informe o nome e uma cor válida para a marca.');
   if(next.mobileBooking!==undefined&&typeof next.mobileBooking!=='boolean')throw new AppError('Configuração de reservas inválida.');
+  if(next.mobileDirectory!==undefined&&typeof next.mobileDirectory!=='boolean')throw new AppError('Configuração de busca inválida.');
   if(next.mobileBooking&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileOpen||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileClose||'')||next.mobileOpen>=next.mobileClose))throw new AppError('Informe um horário de abertura anterior ao encerramento.');
  }
  if(kind==='blocks'&&(!next.date||!next.time||!next.end||next.end<=next.time))throw new AppError('Informe um intervalo de bloqueio válido.');
