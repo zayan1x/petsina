@@ -1,6 +1,7 @@
 import {Platform} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import type {Booking,MobileSnapshot,Establishment} from '../../shared/mobile-contract';
+import {accountToken} from './firebase';
 
 const base=(process.env.EXPO_PUBLIC_API_URL||'').replace(/\/$/,'');
 const key='petsina.session.v1';
@@ -11,6 +12,7 @@ export const session={
  clear:()=>Platform.OS==='web'?Promise.resolve():SecureStore.deleteItemAsync(key),
 };
 export async function request<T>(token:string|null,query='',body?:unknown,method=body?'POST':'GET'):Promise<T>{
+ if(token?.includes('.'))token=await accountToken()||token;
  if(!base&&Platform.OS!=='web')throw new ApiError('A conexão com sua clínica ainda não está disponível nesta versão. Você pode conhecer o app na demonstração.');
  if(base&&!/^https:\/\//.test(base)&&!__DEV__)throw new ApiError('A conexão segura com a clínica precisa ser configurada.');
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);

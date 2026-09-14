@@ -59,6 +59,9 @@ next-env.d.ts
 *.p12
 *.mobileprovision
 credentials.json
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
 !mobile/.env.example
 /mobile/dist-web/
 /public/app-cliente/

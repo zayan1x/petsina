@@ -1,4 +1,10 @@
 import {sqliteTable,text,integer,index,blob,primaryKey} from 'drizzle-orm/sqlite-core';
+export const firebaseLinks=sqliteTable('mobile_firebase_links',{
+ uid:text('uid').notNull(),tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),createdAt:integer('created_at').notNull(),
+},t=>[primaryKey({columns:[t.uid,t.tenantId]}),index('idx_firebase_tutor').on(t.tenantId,t.tutorId)]);
+export const pushDevices=sqliteTable('mobile_push_devices',{
+ token:text('token').primaryKey(),uid:text('uid').notNull(),tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),updatedAt:integer('updated_at').notNull(),locale:text('locale').notNull().default('pt'),
+},t=>[index('idx_push_tutor').on(t.tenantId,t.tutorId)]);
 export const platform = sqliteTable('platform',{id:text('id').primaryKey(),ownerId:text('owner_id').notNull()});
 export const tenants = sqliteTable('tenants',{id:text('id').primaryKey(),ownerId:text('owner_id').notNull(),name:text('name').notNull(),payload:text('payload').notNull(),revision:integer('revision').notNull().default(1),status:text('status').notNull().default('Ativa')},t=>[index('idx_tenants_owner').on(t.ownerId)]);
 export const memberships = sqliteTable('memberships',{id:text('id').primaryKey(),tenantId:text('tenant_id').notNull(),email:text('email').notNull(),role:text('role').notNull(),tutorId:text('tutor_id')},t=>[index('idx_memberships_email').on(t.email)]);

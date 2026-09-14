@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {generateKeyPair,SignJWT} from 'jose';
+import {verifyFirebaseToken} from '../lib/firebase-token.ts';
+const project='petsina-test',now=Math.floor(Date.now()/1000);
+const {privateKey,publicKey}=await generateKeyPair('RS256');
+const sign=(overrides={},key=privateKey)=>new SignJWT({sub:'tutor-uid',email:'TUTOR@example.com',email_verified:true,auth_time:now-10,iat:now,exp:now+3600,aud:project,iss:'https://securetoken.google.com/'+project,...overrides}).setProtectedHeader({alg:'RS256',kid:'test-key'}).sign(key);
+const verify=token=>verifyFirebaseToken(token,project,async()=>publicKey);
+assert.deepEqual(await verify(await sign()),{uid:'tutor-uid',email:'tutor@example.com',expiresAt:now+3600});
+const forged=await generateKeyPair('RS256');
+for(const token of [await sign({},forged.privateKey),await sign({aud:'other-project'}),await sign({iss:'https://example.com'}),await sign({exp:now-1}),await sign({iat:now+600}),await sign({auth_time:now+600}),await sign({email_verified:false}),await sign({sub:''}),await sign({email:null}),'forged'])assert.equal(await verify(token),null);
+assert.equal(await verifyFirebaseToken(await sign(),''),null);
+console.log('PASS Firebase signatures, project isolation, expiry, verified email and forged-token rejection.');

@@ -10,7 +10,8 @@
   "vars": {
     "AUTH_MODE": "staff-codes",
     "FILE_STORAGE": "d1",
-    "SINA_OWNER_EMAIL": "seu-email@example.com"
+    "SINA_OWNER_EMAIL": "seu-email@example.com",
+    "FIREBASE_PROJECT_ID": ""
   },
   "d1_databases": [
     {

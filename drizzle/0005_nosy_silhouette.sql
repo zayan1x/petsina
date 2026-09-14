@@ -1,0 +1,1 @@
+ALTER TABLE `mobile_push_devices` ADD `locale` text DEFAULT 'pt' NOT NULL;

@@ -1,4 +1,5 @@
 import {env} from 'cloudflare:workers';
+import {sendCarePush} from './firebase-push';
 import {getChatGPTUser,usesStandaloneAuth} from '@/app/chatgpt-auth';
 import {seedData,roles,TODAY,stages,services,type VetData} from './vet-data';
 export class AppError extends Error {constructor(message:string,public status=400){super(message)}}
@@ -110,5 +111,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  const statements=[ctx.db.prepare('UPDATE tenants SET payload=?,name=?,revision=revision+1 WHERE id=? AND revision=?').bind(payload,d.settings[0].name,ctx.tenant.id,body.revision)];
  const result=await ctx.db.batch(statements);if(result[0].meta.changes!==1)throw new AppError('Atualização concorrente. Recarregue antes de salvar.',409);
  if(kind==='team'&&next.email){const membershipId=ctx.tenant.id+':'+next.id;if(next.active===false)await ctx.db.prepare('DELETE FROM memberships WHERE id=? AND tenant_id=?').bind(membershipId,ctx.tenant.id).run();else await ctx.db.prepare('INSERT INTO memberships (id,tenant_id,email,role,tutor_id) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET email=excluded.email,role=excluded.role,tutor_id=excluded.tutor_id').bind(membershipId,ctx.tenant.id,next.email.toLowerCase(),next.role,next.tutorId||null).run();}
+ const notificationPet=['appointments','vaccines'].includes(kind)?d.pets.find(p=>p.id===next.petId):null;
+ if(notificationPet)await sendCarePush(ctx.tenant.id,notificationPet.tutorId).catch(()=>{});
  return {savedId:id};
 }

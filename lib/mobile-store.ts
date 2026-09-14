@@ -1,4 +1,5 @@
 import {AppError,context,database,mutate} from './vet-store';
+import {firebaseIdentity} from './firebase-identity';
 import type {VetData} from './vet-data';
 import {mobileServices,type MobileSnapshot,type Booking} from '../shared/mobile-contract';
 
@@ -22,6 +23,7 @@ export async function revokeTutor(tenantId:string,tutorId:string){
  const ctx=await context(tenantId);
  if(!['Administrador','Recepcionista'].includes(ctx.role))throw new AppError('Acesso não autorizado.',403);
  await ctx.db.prepare('DELETE FROM mobile_access WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId).run();
+ await ctx.db.batch([ctx.db.prepare('DELETE FROM mobile_push_devices WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId),ctx.db.prepare('DELETE FROM mobile_firebase_links WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId)]);
 }
 export async function redeemAccess(code:unknown,selectedTenant?:unknown){
  if(typeof code!=='string'||!/^[-\w]{32}$/.test(code))throw new AppError('Código inválido ou expirado.',401);
@@ -45,6 +47,13 @@ async function accessContext(access:Access){
   user:{userId:'mobile:'+tenant.id+':'+tutor.id,displayName:tutor.name,email:tutor.email||'',fullName:tutor.name},access};
 }
 export async function mobileContext(request:Request){
+ const bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
+ if(bearer&&bearer.includes('.')){
+  const identity=await firebaseIdentity(request);
+  const link=await database().prepare('SELECT tenant_id,tutor_id FROM mobile_firebase_links WHERE uid=? ORDER BY created_at DESC LIMIT 1').bind(identity.uid).first<{tenant_id:string;tutor_id:string}>();
+  if(!link)throw new AppError('Conecte sua conta à clínica com um código de acesso.',428);
+  return accessContext({id:identity.uid,...link,token_hash:'',kind:'firebase',expires_at:identity.expiresAt});
+ }
  const token=request.headers.get('authorization')?.match(/^Bearer ([-\w]{32})$/)?.[1];
  if(!token)throw new AppError('Entre com o código enviado pela clínica.',401);
  const access=await database().prepare("SELECT * FROM mobile_access WHERE token_hash=? AND kind='session' AND expires_at>?").bind(await mobileHash(token),now()).first<Access>();
@@ -52,6 +61,24 @@ export async function mobileContext(request:Request){
  return accessContext(access);
 }
 type MobileContext=Awaited<ReturnType<typeof mobileContext>>;
+export async function linkFirebase(request:Request,code:unknown,selectedTenant?:unknown){
+ const identity=await firebaseIdentity(request);
+ if(typeof code!=='string'||!/^[-\w]{32}$/.test(code))throw new AppError('Código inválido ou expirado.',401);
+ const db=database(),hash=await mobileHash(code);
+ const access=await db.prepare("SELECT * FROM mobile_access WHERE token_hash=? AND kind='invite' AND expires_at>?").bind(hash,now()).first<Access>();
+ if(!access)throw new AppError('Código inválido, expirado ou já utilizado.',401);
+ if(selectedTenant!==undefined&&selectedTenant!==access.tenant_id)throw new AppError('Este código pertence a outro estabelecimento. Confira a clínica selecionada.',409);
+ const ctx=await accessContext(access);
+ // A verified account and the one-use clinic invitation are both required. No email matching grants access.
+ const existing=await db.prepare('SELECT tutor_id FROM mobile_firebase_links WHERE uid=? AND tenant_id=?').bind(identity.uid,access.tenant_id).first<{tutor_id:string}>();
+ if(existing&&existing.tutor_id!==access.tutor_id)throw new AppError('Esta conta já está vinculada a outro cadastro nesta clínica.',409);
+ const results=await db.batch([
+  db.prepare("INSERT INTO mobile_firebase_links (uid,tenant_id,tutor_id,created_at) SELECT ?,tenant_id,tutor_id,? FROM mobile_access WHERE id=? AND token_hash=? AND kind='invite' AND expires_at>? ON CONFLICT(uid,tenant_id) DO UPDATE SET created_at=excluded.created_at WHERE mobile_firebase_links.tutor_id=excluded.tutor_id").bind(identity.uid,now(),access.id,hash,now()),
+  db.prepare("DELETE FROM mobile_access WHERE id=? AND token_hash=? AND kind='invite'").bind(access.id,hash),
+ ]);
+ if(!results[0].meta.changes)throw new AppError('Este código já foi utilizado. Solicite outro à clínica.',409);
+ return {ok:true,tenantId:ctx.tenant.id};
+}
 export async function savePetPreferences(ctx:MobileContext,body:any){
  if(!ctx.data.pets.some(p=>p.id===body.petId&&p.tutorId===ctx.tutorId))throw new AppError('Selecione um dos seus pets.',403);
  const values=['food','activities','personality'].map(key=>body.preferences?.[key]);

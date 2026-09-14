@@ -2,6 +2,42 @@ export type Locale='pt'|'en'|'es';
 export const localeTags:Record<Locale,string>={pt:'pt-BR',en:'en-US',es:'es-ES'};
 // Interface copy only. Names, clinical notes and user-entered values stay in their original language.
 const rows=`
+SUA CONTA PETSINA|YOUR PETSINA ACCOUNT|TU CUENTA PETSINA
+Confirme seu e-mail|Verify your email|Confirma tu correo
+O cuidado começa com você.|Care starts with you.|El cuidado empieza contigo.
+Seus companheiros, seu espaço.|Your companions, your space.|Tus compañeros, tu espacio.
+Enviamos um link de confirmação. Abra seu e-mail e depois volte para continuar.|We sent a verification link. Check your email, then return to continue.|Enviamos un enlace de confirmación. Revisa tu correo y vuelve para continuar.
+Entre na sua conta para conectar seus pets e os estabelecimentos que cuidam deles.|Sign in to connect your pets and the establishments that care for them.|Inicia sesión para conectar tus mascotas y los establecimientos que las cuidan.
+Já confirmei meu e-mail|I've verified my email|Ya confirmé mi correo
+Usar outra conta|Use another account|Usar otra cuenta
+Excluir esta conta|Delete this account|Eliminar esta cuenta
+Senha|Password|Contraseña
+Criar minha conta|Create my account|Crear mi cuenta
+Entrar na minha conta|Sign in to my account|Entrar en mi cuenta
+Já tenho uma conta|I already have an account|Ya tengo una cuenta
+Quero criar uma conta|Create an account|Quiero crear una cuenta
+Esqueci minha senha|Forgot password|Olvidé mi contraseña
+Seu e-mail ainda não foi confirmado.|Your email hasn't been verified yet.|Tu correo aún no está confirmado.
+Se houver uma conta com esse e-mail, você receberá as instruções.|If an account exists with that email, you'll receive instructions.|Si existe una cuenta con ese correo, recibirás instrucciones.
+Não foi possível acessar sua conta. Confira os dados e tente novamente.|Unable to access your account. Check your details and try again.|No pudimos acceder a tu cuenta. Revisa los datos e inténtalo de nuevo.
+Excluir sua conta PetSINA? Os registros clínicos permanecem com a clínica.|Delete your PetSINA account? Clinical records remain with the clinic.|¿Eliminar tu cuenta PetSINA? Los registros clínicos permanecen en la clínica.
+Confirmar exclusão da conta|Confirm account deletion|Confirmar eliminación de la cuenta
+Entrar com código da clínica|Enter with a clinic code|Entrar con código de la clínica
+Conhecer o app|Explore the app|Conocer la app
+Notificações e diagnóstico|Notifications and diagnostics|Notificaciones y diagnóstico
+Receba avisos dos seus cuidados neste celular.|Receive care updates on this phone.|Recibe avisos de tus cuidados en este teléfono.
+Ativar notificações|Enable notifications|Activar notificaciones
+Desativar notificações|Disable notifications|Desactivar notificaciones
+Notificações ativadas.|Notifications enabled.|Notificaciones activadas.
+Notificações desativadas.|Notifications disabled.|Notificaciones desactivadas.
+O diagnóstico opcional envia informações técnicas de falhas para melhorar o app.|Optional diagnostics send technical crash information to improve the app.|El diagnóstico opcional envía información técnica de fallos para mejorar la app.
+Desativar diagnóstico|Disable diagnostics|Desactivar diagnóstico
+Permitir diagnóstico de falhas|Allow crash diagnostics|Permitir diagnóstico de fallos
+Excluir minha conta PetSINA|Delete my PetSINA account|Eliminar mi cuenta PetSINA
+Você recebeu uma atualização. Abra sua agenda para conferir.|You received an update. Open your calendar to check.|Recibiste una actualización. Abre tu agenda para verla.
+Conecte sua conta à clínica com um código de acesso.|Connect your account to the clinic with an access code.|Conecta tu cuenta a la clínica con un código de acceso.
+Entre na sua conta e confirme seu e-mail.|Sign in and verify your email.|Inicia sesión y confirma tu correo.
+O login por conta ainda não está disponível.|Account sign-in isn't available yet.|El acceso por cuenta aún no está disponible.
 Get started|Get started|Empezar
 Brasil|Brazil|Brasil
 United States|United States|Estados Unidos
