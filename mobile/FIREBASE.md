@@ -4,6 +4,12 @@ O D1 continua sendo a fonte dos cadastros, pets, agenda e registros clínicos. F
 
 ## Criar o projeto gratuito
 
+### Estado da configuração em 14/09/2026
+
+O projeto `petsina-c9fab` está no plano Spark, com Email/Password ativado. Foram cadastrados Android e iOS (`com.sina.petsina`) e um aplicativo Web para a prévia. A configuração pública da prévia está no `.env` local ignorado e o Worker usa o mesmo ID de projeto. Firebase Hosting não foi habilitado.
+
+Os downloads nativos foram solicitados no console, mas os arquivos ainda precisam ser colocados em `mobile/google-services.json` e `mobile/GoogleService-Info.plist` antes de gerar um build nativo. O envio remoto FCM e APNs ainda não foi ativado com credenciais reais. Não foi realizado um cadastro real com confirmação de e-mail; os testes de autorização anteriores usam tokens simulados.
+
 1. Na [Firebase Console](https://console.firebase.google.com/), crie o projeto PetSINA. Desative Google Analytics nesta etapa e mantenha o plano Spark.
 2. Em Authentication → Sign-in method, habilite Email/Password. Configure os modelos de confirmação e recuperação de senha. Esta primeira integração usa e-mail e senha; Google e Apple ainda precisam de seus respectivos clientes OAuth e integração dos provedores.
 3. Cadastre um aplicativo Android com pacote **com.sina.petsina** e baixe `google-services.json`.
