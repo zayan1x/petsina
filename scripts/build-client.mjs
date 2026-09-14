@@ -5,7 +5,7 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url)),mobile=path.join(root,'mobile');
 const cli=path.join(mobile,'node_modules/expo/bin/cli');
 if(!existsSync(cli))throw new Error('Instale as dependências do app: npm --prefix mobile ci');
-const built=spawnSync(process.execPath,[cli,'export','--platform','web','--output-dir','dist-web'],{cwd:mobile,stdio:'inherit',env:{...process.env,EXPO_OFFLINE:'1',EXPO_NO_TELEMETRY:'1',EXPO_PUBLIC_API_URL:'',PETSINA_WEB_BASE_URL:'/app-cliente'}});
+const built=spawnSync(process.execPath,[cli,'export','--clear','--platform','web','--output-dir','dist-web'],{cwd:mobile,stdio:'inherit',env:{...process.env,EXPO_OFFLINE:'1',EXPO_NO_TELEMETRY:'1',EXPO_PUBLIC_API_URL:'',PETSINA_WEB_BASE_URL:'/app-cliente'}});
 if(built.status!==0)process.exit(built.status||1);
 const output=path.resolve(root,'public','app-cliente');
 if(output!==path.join(root,'public','app-cliente')||!output.startsWith(root))throw new Error('Diretório de saída inválido');
