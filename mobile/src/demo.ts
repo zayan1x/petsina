@@ -1,6 +1,7 @@
+import {localeTag} from './translations';
 import type {MobileSnapshot} from '../../shared/mobile-contract';
 export const dateKey=(date=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
-export const dateLabel=(date:string)=>date?new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}):'Não informada';
+export const dateLabel=(date:string)=>date?new Date(date+'T12:00:00').toLocaleDateString(localeTag(),{day:'2-digit',month:'short'}):'Não informada';
 export function day(offset:number){const d=new Date();d.setDate(d.getDate()+offset);return dateKey(d)}
 export function demoSnapshot():MobileSnapshot{return {
  tenantId:'demo',revision:1,clinic:{name:'PetVia',subtitle:'Clínica veterinária & pet shop',color:'#8885ee',phone:'',email:'',address:'Av. das Palmeiras, 840 · São Paulo',showSina:true,bookingEnabled:true,clinicalEnabled:true},

@@ -1,0 +1,322 @@
+export type Locale='pt'|'en'|'es';
+export const localeTags:Record<Locale,string>={pt:'pt-BR',en:'en-US',es:'es-ES'};
+// Interface copy only. Names, clinical notes and user-entered values stay in their original language.
+const rows=`
+Get started|Get started|Empezar
+Brasil|Brazil|Brasil
+United States|United States|Estados Unidos
+Latinoamérica|Latin America|Latinoamérica
+PET|PET|MASCOTA
+PETS|PETS|MASCOTAS
+Primeiro, sua língua.|First, your language.|Primero, tu idioma.
+Você poderá alterar essa escolha depois.|You can change this choice later.|Puedes cambiar esta elección después.
+CONFIGURE SEU APLICATIVO|SET UP YOUR APP|CONFIGURA TU APLICACIÓN
+ETAPA|STEP|PASO
+DE 5|OF 5|DE 5
+Continuar|Continue|Continuar
+Voltar|Back|Volver
+Vamos criar seu perfil.|Let's create your profile.|Vamos a crear tu perfil.
+Usaremos essas informações para personalizar sua experiência.|We'll use this information to personalize your experience.|Usaremos esta información para personalizar tu experiencia.
+Como podemos chamar você?|What should we call you?|¿Cómo podemos llamarte?
+Seu nome|Your name|Tu nombre
+Seu melhor e-mail|Your email address|Tu correo electrónico
+Conte um pouco sobre você.|Tell us a little about yourself.|Cuéntanos un poco sobre ti.
+A faixa etária ajuda a deixar o conteúdo mais relevante.|Your age range helps us make content more relevant.|Tu rango de edad nos ayuda a mostrar contenido más relevante.
+Até 17|Under 18|Hasta 17
+Quantos pets fazem parte da família?|How many pets are in your family?|¿Cuántas mascotas forman parte de tu familia?
+Assim preparamos o aplicativo para a sua rotina.|We'll prepare the app for your routine.|Así preparamos la aplicación para tu rutina.
+Aumentar quantidade|Increase quantity|Aumentar cantidad
+Diminuir quantidade|Decrease quantity|Disminuir cantidad
+Você poderá adicionar e editar cada pet depois que conectar sua clínica.|You can add and edit each pet after connecting your clinic.|Puedes añadir y editar cada mascota después de conectar tu clínica.
+Seu espaço, seus cuidados.|Your space, your care.|Tu espacio, tus cuidados.
+Encontre um estabelecimento para conectar seus registros. O aplicativo continua sendo o seu espaço pessoal.|Find a provider to connect your records. The app remains your personal space.|Encuentra un establecimiento para conectar tus registros. La aplicación sigue siendo tu espacio personal.
+Encontre sua clínica ou pet shop|Find your clinic or pet shop|Encuentra tu clínica o tienda de mascotas
+Pesquisar estabelecimento|Search providers|Buscar establecimientos
+Nome do estabelecimento|Provider name|Nombre del establecimiento
+OU ENTRE DIRETAMENTE COM SEU CÓDIGO|OR ENTER WITH YOUR ACCESS CODE|O ENTRA CON TU CÓDIGO
+Seu perfil|Your profile|Tu perfil
+Código enviado pela clínica|Code sent by your clinic|Código enviado por la clínica
+Cole seu código de acesso|Paste your access code|Pega tu código de acceso
+Ainda não recebeu? Peça o código à recepção da clínica.|No code yet? Ask your clinic's reception.|¿Aún no lo tienes? Pide el código en la recepción de la clínica.
+Conectando...|Connecting...|Conectando...
+Entrar no meu espaço|Enter my space|Entrar en mi espacio
+Conhecer o aplicativo primeiro|Explore the app first|Explorar la aplicación primero
+Nenhum estabelecimento encontrado. Tente outro nome ou use o código da clínica.|No providers found. Try another name or use your clinic's code.|No se encontraron establecimientos. Prueba otro nombre o usa el código de la clínica.
+Endereço não informado|Address not provided|Dirección no indicada
+Conectar com|Connect with|Conectar con
+A recepção confirma seu cadastro e vincula seus pets ao sistema. Depois, você entra com o código recebido.|Reception confirms your registration and links your pets. Then you sign in with the code you receive.|La recepción confirma tu registro y vincula tus mascotas. Después entras con el código recibido.
+Solicitar acesso à recepção|Request access from reception|Solicitar acceso a recepción
+Não foi possível abrir a ligação.|Unable to start the call.|No se pudo iniciar la llamada.
+COMPANHIA|COMPANIONSHIP|COMPAÑÍA
+SAÚDE|HEALTH|SALUD
+BEM-ESTAR|WELL-BEING|BIENESTAR
+Cada momento, mais perto.|Every moment, closer.|Cada momento, más cerca.
+Cuidado que acompanha vocês.|Care that stays with you.|Cuidado que los acompaña.
+Do carinho ao agendamento.|From affection to appointments.|Del cariño a las citas.
+A rotina, os cuidados e tudo sobre o seu pet em um só lugar.|Your pet's routine, care and details, all in one place.|La rutina, los cuidados y todo sobre tu mascota en un solo lugar.
+Vacinas, consultas e documentos sempre fáceis de encontrar.|Vaccines, visits and documents, always easy to find.|Vacunas, consultas y documentos siempre fáciles de encontrar.
+Marque consultas, banho e tosa com a clínica que já conhece seu pet.|Book visits and grooming with the clinic that knows your pet.|Reserva consultas, baños y peluquería con la clínica que conoce a tu mascota.
+por SINA|by SINA|por SINA
+MEU ESPAÇO · MEUS COMPANHEIROS|MY SPACE · MY COMPANIONS|MI ESPACIO · MIS COMPAÑEROS
+DEMONSTRAÇÃO · Dados fictícios para conhecer o app|DEMO · Sample data to explore the app|DEMOSTRACIÓN · Datos ficticios para explorar la aplicación
+Olá,|Hello,|Hola,
+Como estão seus pets?|How are your pets?|¿Cómo están tus mascotas?
+Meus próximos cuidados|My upcoming care|Mis próximos cuidados
+Buscar companheiro|Search companions|Buscar compañeros
+Buscar um companheiro|Search for a companion|Buscar un compañero
+CUIDADO DE VERDADE|CARE THAT MATTERS|CUIDADO DE VERDAD
+Mais carinho.|More affection.|Más cariño.
+Mais bem-estar.|More well-being.|Más bienestar.
+Agendar cuidado|Book care|Reservar un cuidado
+Sua família pet|Your pet family|Tu familia de mascotas
+Agenda|Appointments|Agenda
+Saúde|Health|Salud
+Registros|Records|Registros
+Meus companheiros|My companions|Mis compañeros
+Ver todos|View all|Ver todos
+Próximo cuidado|Next care|Próximo cuidado
+Ver agenda|View appointments|Ver agenda
+Nenhum pet encontrado|No pets found|No se encontraron mascotas
+Tente outro nome.|Try another name.|Prueba otro nombre.
+Seu pet vai aparecer aqui|Your pet will appear here|Tu mascota aparecerá aquí
+A clínica vincula os pets ao seu cadastro.|Your clinic links pets to your account.|La clínica vincula las mascotas a tu registro.
+Tudo tranquilo por aqui|All quiet here|Todo tranquilo por aquí
+Você ainda não tem um próximo cuidado agendado.|You don't have any upcoming care booked.|Aún no tienes un próximo cuidado reservado.
+QUEM FAZ PARTE DA SUA VIDA|PART OF YOUR LIFE|QUIEN FORMA PARTE DE TU VIDA
+Meus pets|My pets|Mis mascotas
+Informações, histórico e muito cuidado em um só lugar.|Details, records and lots of care in one place.|Información, historial y mucho cuidado en un solo lugar.
+Peso atual ·|Current weight ·|Peso actual ·
+Ver perfil completo|View full profile|Ver perfil completo
+Peça à clínica para vincular seu pet ao cadastro.|Ask your clinic to link your pet to your account.|Pide a la clínica que vincule tu mascota a tu registro.
+SEU TEMPO, SEUS COMPANHEIROS|YOUR TIME, YOUR COMPANIONS|TU TIEMPO, TUS COMPAÑEROS
+Minha agenda|My appointments|Mi agenda
+Novo agendamento|New appointment|Nueva cita
+próximo cuidado|upcoming appointment|próximo cuidado
+próximos cuidados|upcoming appointments|próximos cuidados
+Consultas, vacinas e banho e tosa, no seu espaço.|Visits, vaccines and grooming, in your space.|Consultas, vacunas, baños y peluquería, en tu espacio.
+Escolher estabelecimento e agendar|Choose a provider and book|Elegir establecimiento y reservar
+Próximos|Upcoming|Próximos
+Histórico|History|Historial
+Todos os pets|All pets|Todas las mascotas
+Todos os dias|All days|Todos los días
+Cuidados anteriores|Previous care|Cuidados anteriores
+Cuidados neste dia|Care on this day|Cuidados de este día
+Seus próximos encontros|Your upcoming visits|Tus próximas citas
+Um espaço para cuidar|A space for care|Un espacio para cuidar
+Seu histórico de atendimentos aparecerá aqui.|Your visit history will appear here.|Tu historial de citas aparecerá aquí.
+Nenhum atendimento neste dia. Escolha outro dia ou agende um cuidado.|No appointments on this day. Choose another day or book care.|No hay citas este día. Elige otro día o reserva un cuidado.
+Escolha um estabelecimento e reserve o próximo cuidado.|Choose a provider and book your next care.|Elige un establecimiento y reserva el próximo cuidado.
+CADA CUIDADO IMPORTA|EVERY CARE MATTERS|CADA CUIDADO IMPORTA
+Saúde em dia|Pet health|Salud de tus mascotas
+O cuidado começa em conhecer|Care starts with knowing|El cuidado empieza por conocer
+Um perfil para cada companheiro, uma história de cuidado para acompanhar.|A profile for each companion, a care story to follow.|Un perfil para cada compañero, una historia de cuidado para seguir.
+Vacinas|Vaccines|Vacunas
+Atendimentos|Visits|Atenciones
+Documentos|Documents|Documentos
+Perfil dos companheiros|Companion profiles|Perfiles de compañeros
+Sobre, gostos, aniversário e saúde|About, favorites, birthday and health|Información, gustos, cumpleaños y salud
+Carteirinha e registros|Health card and records|Cartilla y registros
+Converse com sua clínica|Talk to your clinic|Habla con tu clínica
+Os registros clínicos não estão disponíveis no plano atual da clínica.|Clinical records are unavailable with your clinic's current plan.|Los registros clínicos no están disponibles en el plan actual de la clínica.
+Reforço pendente|Booster due|Refuerzo pendiente
+Aplicação registrada|Dose recorded|Aplicación registrada
+Aplicada em|Given on|Aplicada el
+Próxima dose|Next dose|Próxima dosis
+· Lote|· Batch|· Lote
+Compartilhar carteirinha|Share health card|Compartir cartilla
+Lembrar próxima dose|Remind me of the next dose|Recordar la próxima dosis
+Carteirinha começando|Your health card starts here|Tu cartilla empieza aquí
+As aplicações registradas pela clínica aparecerão aqui.|Doses recorded by your clinic will appear here.|Las aplicaciones registradas por la clínica aparecerán aquí.
+Uma nova história de cuidado|A new story of care|Una nueva historia de cuidado
+Os resumos liberados pela equipe aparecerão após os atendimentos.|Summaries released by the team will appear after visits.|Los resúmenes publicados por el equipo aparecerán después de las citas.
+Sua pasta está pronta|Your folder is ready|Tu carpeta está lista
+Documentos emitidos pela clínica ficarão disponíveis aqui.|Documents issued by your clinic will be available here.|Los documentos emitidos por la clínica estarán disponibles aquí.
+SEU ESPAÇO|YOUR SPACE|TU ESPACIO
+Meu perfil|My profile|Mi perfil
+Para atualizar seus dados, fale com a recepção.|To update your details, talk to reception.|Para actualizar tus datos, habla con recepción.
+Estabelecimento conectado|Connected provider|Establecimiento conectado
+Ligar|Call|Llamar
+Como chegar|Directions|Cómo llegar
+Falar por e-mail|Send an email|Enviar un correo
+Privacidade e meus dados|Privacy and my data|Privacidad y mis datos
+Desvincular este celular|Unlink this phone|Desvincular este teléfono
+Sair da demonstração|Exit demo|Salir de la demostración
+Tecnologia SINA|SINA technology|Tecnología SINA
+Idioma do aplicativo|App language|Idioma de la aplicación
+Não foi possível salvar o idioma neste dispositivo. Tente novamente.|Unable to save the language on this device. Try again.|No se pudo guardar el idioma en este dispositivo. Inténtalo de nuevo.
+Sobre|About|Información
+Gostos|Favorites|Gustos
+Idade não informada|Age not provided|Edad no indicada
+Peso não informado|Weight not provided|Peso no indicado
+Menos de 1 ano|Under 1 year|Menos de 1 año
+Aniversário de|Birthday of|Cumpleaños de
+Data de nascimento não informada|Birth date not provided|Fecha de nacimiento no indicada
+É hoje! Um dia especial para celebrar.|It's today! A special day to celebrate.|¡Es hoy! Un día especial para celebrar.
+Peça à clínica para completar essa informação.|Ask your clinic to complete this information.|Pide a la clínica que complete esta información.
+Um pouco sobre mim|A little about me|Un poco sobre mí
+Meu jeitinho|My personality|Mi personalidad
+Minha atividade favorita|My favorite activity|Mi actividad favorita
+Como ele é? Conte o que torna seu pet único.|What are they like? Tell us what makes your pet unique.|¿Cómo es? Cuéntanos qué hace única a tu mascota.
+Passear, brincar ou tirar uma soneca? Complete em Gostos.|Walks, playtime or a nap? Complete this in Favorites.|¿Pasear, jugar o dormir una siesta? Completa esto en Gustos.
+Personalizar meu companheiro|Personalize my companion|Personalizar mi compañero
+Gostos e rotina|Favorites and routine|Gustos y rutina
+As pequenas coisas que só você conhece. Estas informações pessoais não são orientações de alimentação ou tratamento.|The little things only you know. These personal details are not feeding or treatment advice.|Las pequeñas cosas que solo tú conoces. Estos datos personales no son indicaciones de alimentación o tratamiento.
+O que gosta de comer|Favorite food|Lo que le gusta comer
+Alimento ou petisco favorito|Favorite food or treat|Alimento o premio favorito
+O que adora fazer|Favorite activities|Lo que le encanta hacer
+Brincar com bolinha, passear...|Playing fetch, going for walks...|Jugar con la pelota, pasear...
+Carinhoso, curioso, dorminhoco...|Affectionate, curious, sleepy...|Cariñoso, curioso, dormilón...
+Ainda não preenchido|Not filled in yet|Aún sin completar
+Salvando...|Saving...|Guardando...
+Salvar perfil|Save profile|Guardar perfil
+Cancelar|Cancel|Cancelar
+Editar gostos e rotina|Edit favorites and routine|Editar gustos y rutina
+Alergias registradas|Recorded allergies|Alergias registradas
+Nenhuma informação registrada.|No information recorded.|No hay información registrada.
+Informação do cadastro clínico. Para corrigir, fale com a equipe.|Information from clinical records. Talk to the team to correct it.|Información del registro clínico. Para corregirla, habla con el equipo.
+Evolução do peso|Weight history|Evolución del peso
+Os pesos registrados nos atendimentos aparecerão aqui.|Weights recorded at visits will appear here.|Los pesos registrados en las citas aparecerán aquí.
+Abrir carteirinha e histórico|Open health card and history|Abrir cartilla e historial
+Agendar um cuidado|Book care|Reservar un cuidado
+UM PASSO DE CADA VEZ|ONE STEP AT A TIME|UN PASO A LA VEZ
+Onde vamos cuidar?|Where shall we go for care?|¿Dónde vamos a cuidar?
+Quem vai receber carinho?|Who is getting care?|¿Quién va a recibir cariño?
+Qual cuidado hoje?|What care today?|¿Qué cuidado hoy?
+Qual unidade fica melhor?|Which location works best?|¿Qué sede te queda mejor?
+Com quem vamos cuidar?|Who will care for your pet?|¿Con quién vamos a cuidar?
+Qual dia combina com você?|Which day works for you?|¿Qué día te viene bien?
+E o melhor horário?|And the best time?|¿Y el mejor horario?
+Tudo pronto para cuidar.|Ready for care.|Todo listo para cuidar.
+Confira os detalhes antes de confirmar.|Check the details before confirming.|Revisa los detalles antes de confirmar.
+Escolha com calma. Estamos preparando o próximo cuidado.|Take your time. We're preparing the next care.|Elige con calma. Estamos preparando el próximo cuidado.
+Clínica veterinária e pet shop · demonstração|Veterinary clinic and pet shop · demo|Clínica veterinaria y tienda de mascotas · demostración
+Estabelecimentos fictícios para conhecer a experiência.|Sample providers to explore the experience.|Establecimientos ficticios para explorar la experiencia.
+Mostramos o estabelecimento conectado ao seu cadastro. A conexão com várias clínicas ainda está em desenvolvimento.|We show the provider connected to your account. Connecting multiple clinics is still in development.|Mostramos el establecimiento conectado a tu registro. La conexión con varias clínicas aún está en desarrollo.
+Atendimento veterinário|Veterinary care|Atención veterinaria
+Bem-estar e higiene|Well-being and hygiene|Bienestar e higiene
+Consulta veterinária|Veterinary visit|Consulta veterinaria
+Retorno|Follow-up|Seguimiento
+Vacinação|Vaccination|Vacunación
+Exame|Examination|Examen
+Banho e tosa|Bath and grooming|Baño y peluquería
+Banho|Bath|Baño
+Tosa|Grooming|Peluquería
+Unidade do estabelecimento|Provider location|Sede del establecimiento
+Veterinário|Veterinarian|Veterinario
+Vamos falar com a equipe|Let's talk to the team|Vamos a hablar con el equipo
+Nenhum profissional para este serviço. Volte e escolha outro cuidado.|No professional for this service. Go back and choose another care.|No hay profesionales para este servicio. Vuelve y elige otro cuidado.
+Falar com a recepção|Talk to reception|Hablar con recepción
+Fuso de Brasília · atendimento de 30 minutos|Brasília time · 30-minute appointment|Hora de Brasilia · atención de 30 minutos
+Vamos encontrar outro momento|Let's find another time|Vamos a encontrar otro momento
+Nenhum horário livre. Volte e escolha outro dia ou profissional.|No free times. Go back and choose another day or professional.|No hay horarios libres. Vuelve y elige otro día o profesional.
+Buscar horários novamente|Search times again|Buscar horarios de nuevo
+Estabelecimento|Provider|Establecimiento
+Unidade|Location|Sede
+Profissional|Professional|Profesional
+Quando|When|Cuándo
+Quer contar algo à equipe? (opcional)|Anything to tell the team? (optional)|¿Quieres contar algo al equipo? (opcional)
+Observação opcional para a clínica|Optional note for the clinic|Nota opcional para la clínica
+Esta simulação não envia uma reserva ao estabelecimento.|This demo doesn't send a booking to the provider.|Esta simulación no envía una reserva al establecimiento.
+A reserva será registrada na agenda do estabelecimento. Valores e detalhes são combinados com a recepção.|The booking will be recorded in the provider's calendar. Prices and details are arranged with reception.|La reserva se registrará en la agenda del establecimiento. Los precios y detalles se acuerdan con recepción.
+Reservando...|Booking...|Reservando...
+Simular agendamento|Simulate booking|Simular reserva
+Confirmar agendamento|Confirm booking|Confirmar reserva
+Vamos combinar com a clínica|Let's arrange it with the clinic|Vamos a coordinar con la clínica
+A clínica precisa vincular um pet ao seu cadastro.|The clinic needs to link a pet to your account.|La clínica necesita vincular una mascota a tu registro.
+A reserva de horários pelo aplicativo ainda não está disponível nesta clínica.|In-app booking is not available at this clinic yet.|Las reservas desde la aplicación aún no están disponibles en esta clínica.
+Início|Home|Inicio
+Pets|Pets|Mascotas
+Perfil|Profile|Perfil
+Fêmea|Female|Hembra
+Macho|Male|Macho
+Canina|Dog|Canina
+Felina|Cat|Felina
+Agendado|Booked|Reservado
+Confirmado|Confirmed|Confirmado
+Cancelado|Cancelled|Cancelado
+Concluído|Completed|Completado
+Faltou|Missed|Ausente
+Abrindo o PetSINA...|Opening PetSINA...|Abriendo PetSINA...
+Vamos reconectar|Let's reconnect|Vamos a reconectar
+Não foi possível atualizar os dados da sua clínica.|Unable to update your clinic's data.|No se pudieron actualizar los datos de tu clínica.
+Tentar novamente|Try again|Intentar de nuevo
+Entrar com outro código|Use another code|Entrar con otro código
+Não foi possível concluir.|Unable to complete this action.|No se pudo completar la acción.
+Não foi possível salvar.|Unable to save.|No se pudo guardar.
+Não foi possível reservar.|Unable to book.|No se pudo reservar.
+Fechar|Close|Cerrar
+Fechar aviso|Dismiss notice|Cerrar aviso
+Documento|Document|Documento
+Documento demonstrativo|Sample document|Documento de demostración
+Emitido pela clínica|Issued by the clinic|Emitido por la clínica
+Compartilhar PDF|Share PDF|Compartir PDF
+Identificação profissional. Assinatura digital não configurada.|Professional identification. Digital signature not configured.|Identificación profesional. Firma digital no configurada.
+Seu acesso|Your access|Tu acceso
+Privacidade|Privacy|Privacidad
+Seus dados,|Your data,|Tus datos,
+seu cuidado.|your care.|tu cuidado.
+Solicitar correção ou exclusão|Request correction or deletion|Solicitar corrección o eliminación
+Política de privacidade|Privacy policy|Política de privacidad
+Até a próxima!|See you soon!|¡Hasta pronto!
+Desvincular este celular?|Unlink this phone?|¿Desvincular este teléfono?
+As alterações da demonstração serão descartadas.|Demo changes will be discarded.|Los cambios de la demostración se descartarán.
+Desvincular e sair|Unlink and exit|Desvincular y salir
+Continuar no app|Stay in the app|Continuar en la aplicación
+Aguarde...|Please wait...|Espera...
+Agendamento de demonstração criado. Nenhuma reserva foi enviada.|Demo appointment created. No booking was sent.|Cita de demostración creada. No se envió ninguna reserva.
+Agendamento registrado na agenda da clínica.|Appointment recorded in the clinic's calendar.|Cita registrada en la agenda de la clínica.
+A clínica ainda não informou esse contato.|The clinic hasn't provided this contact yet.|La clínica aún no ha indicado este contacto.
+Demonstração: os contatos reais serão os da sua clínica.|Demo: real contact details will be your clinic's.|Demostración: los contactos reales serán los de tu clínica.
+Lembrete ativado para uma hora antes. Alterações são sincronizadas ao abrir o app.|Reminder set for one hour before. Changes sync when you open the app.|Recordatorio activado una hora antes. Los cambios se sincronizan al abrir la aplicación.
+Não foi possível conectar. Verifique sua internet e tente novamente.|Unable to connect. Check your internet and try again.|No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.
+Código inválido ou expirado.|Invalid or expired code.|Código inválido o caducado.
+Seu acesso expirou. Solicite um novo código à clínica.|Your access expired. Ask your clinic for a new code.|Tu acceso ha caducado. Pide un nuevo código a la clínica.
+Entre com o código enviado pela clínica.|Enter the code sent by your clinic.|Entra con el código enviado por la clínica.
+Acesso à clínica indisponível.|Clinic access unavailable.|Acceso a la clínica no disponible.
+Acesso do tutor indisponível.|Pet owner access unavailable.|Acceso del tutor no disponible.
+Este código já foi utilizado. Solicite outro à clínica.|This code was already used. Ask your clinic for another.|Este código ya se utilizó. Pide otro a la clínica.
+Não foi possível conectar à clínica. Tente novamente.|Unable to connect to your clinic. Try again.|No se pudo conectar con la clínica. Inténtalo de nuevo.
+Selecione um dos seus pets.|Select one of your pets.|Selecciona una de tus mascotas.
+Preencha o perfil com até 240 caracteres por campo.|Use up to 240 characters per profile field.|Usa hasta 240 caracteres por campo del perfil.
+Este horário mudou. Escolha outro horário disponível.|This time changed. Choose another available time.|Este horario cambió. Elige otro horario disponible.
+Agendamento inválido.|Invalid appointment.|Cita inválida.
+Selecione um profissional para este serviço.|Select a professional for this service.|Selecciona un profesional para este servicio.
+Selecione uma unidade.|Select a location.|Selecciona una sede.
+Selecione um serviço.|Select a service.|Selecciona un servicio.
+Escolha uma data nos próximos 90 dias.|Choose a date within the next 90 days.|Elige una fecha en los próximos 90 días.
+A conexão com sua clínica ainda não está disponível nesta versão. Você pode conhecer o app na demonstração.|Connection to your clinic is unavailable in this version. Explore the app in demo mode.|La conexión con tu clínica no está disponible en esta versión. Explora la aplicación en la demostración.
+A conexão segura com a clínica precisa ser configurada.|A secure connection to your clinic needs to be configured.|Es necesario configurar la conexión segura con la clínica.
+A conexão da clínica está indisponível. Tente novamente mais tarde.|Your clinic's connection is unavailable. Try again later.|La conexión de la clínica no está disponible. Inténtalo más tarde.
+Código inválido, expirado ou já utilizado.|Invalid, expired or already used code.|Código inválido, caducado o ya utilizado.
+Este código pertence a outro estabelecimento. Confira a clínica selecionada.|This code belongs to another provider. Check the selected clinic.|Este código pertenece a otro establecimiento. Revisa la clínica seleccionada.
+Não foi possível buscar estabelecimentos.|Unable to search providers.|No se pudieron buscar establecimientos.
+Este horário não está mais disponível. Atualize a agenda.|This time is no longer available. Refresh appointments.|Este horario ya no está disponible. Actualiza la agenda.
+Os lembretes ficam disponíveis no aplicativo instalado no celular.|Reminders are available in the installed mobile app.|Los recordatorios están disponibles en la aplicación instalada en el teléfono.
+Escolha um cuidado com mais de uma hora de antecedência.|Choose care more than one hour ahead.|Elige un cuidado con más de una hora de antelación.
+Permita notificações nas configurações do celular para receber lembretes.|Allow notifications in phone settings to receive reminders.|Permite las notificaciones en los ajustes del teléfono para recibir recordatorios.
+Compartilhamento indisponível neste dispositivo.|Sharing is unavailable on this device.|No se puede compartir en este dispositivo.
+Lembretes de cuidados|Care reminders|Recordatorios de cuidados
+Você tem um cuidado agendado|You have care booked|Tienes un cuidado reservado
+Abra o PetSINA para conferir os detalhes.|Open PetSINA to check the details.|Abre PetSINA para consultar los detalles.
+O acesso e os lembretes deste celular serão removidos. Para entrar novamente, peça outro código à clínica. Os registros dos seus pets continuam com a clínica.|Access and reminders on this phone will be removed. Ask your clinic for another code to sign in again. Your pets' records remain with the clinic.|Se eliminarán el acceso y los recordatorios de este teléfono. Pide otro código a la clínica para volver a entrar. Los registros de tus mascotas permanecen en la clínica.
+O acesso fica protegido no armazenamento seguro do celular. Os lembretes são locais e só são ativados com sua permissão. Documentos são compartilhados somente quando você escolhe essa opção.|Access is protected in secure phone storage. Reminders are local and enabled only with your permission. Documents are shared only when you choose to do so.|El acceso está protegido en el almacenamiento seguro del teléfono. Los recordatorios son locales y se activan solo con tu permiso. Los documentos se comparten únicamente cuando lo eliges.
+Você pode desvincular este celular no perfil. Para corrigir dados ou solicitar a exclusão do cadastro, entre em contato com sua clínica. Registros clínicos podem precisar ser conservados pela clínica.|You can unlink this phone in your profile. Contact your clinic to correct data or request account deletion. The clinic may need to retain clinical records.|Puedes desvincular este teléfono en tu perfil. Contacta con tu clínica para corregir datos o solicitar la eliminación del registro. La clínica puede necesitar conservar los registros clínicos.
+O PetSINA mostra os animais vinculados ao seu cadastro em|PetSINA shows pets linked to your account at|PetSINA muestra los animales vinculados a tu registro en
+. Sua clínica é responsável pelos cadastros e pelos registros dos atendimentos.|. Your clinic is responsible for registration and visit records.|. Tu clínica es responsable de los registros y de las atenciones.
+`;
+export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
+let current:Locale='pt';
+export const localeTag=()=>localeTags[current];
+export const setCurrentLocale=(locale:Locale)=>{current=locale};
+export function translate(text:string,locale:Locale=current):string{
+ if(locale==='pt')return text;
+ const key=text.trim().replace(/\s+/g,' '),entry=dictionary[key];
+ if(entry)return text.slice(0,text.indexOf(text.trim()))+entry[locale==='en'?0:1]+text.slice(text.indexOf(text.trim())+text.trim().length);
+ const year=key.match(/^(\d+) (ano|anos)$/);if(year)return locale==='en'?year[1]+(year[1]==='1'?' year':' years'):year[1]+(year[1]==='1'?' año':' años');
+ const birthday=key.match(/^Faltam (\d+) dias para comemorar\.$/);if(birthday)return locale==='en'?birthday[1]+' days until the celebration.':'Faltan '+birthday[1]+' días para celebrar.';
+ const version=key.match(/^PetSINA · versão (.+)$/);if(version)return 'PetSINA · '+(locale==='en'?'version ':'versión ')+version[1];
+ for(const [prefix,en,es]of [['Ver perfil de ','View profile of ','Ver perfil de '],['Agendar para ','Book for ','Reservar para '],['Foto de ','Photo of ','Foto de '],['Saúde de ','Health of ','Salud de '],['Lembrar ','Remind me: ','Recordar '],['Ver tela ','View screen ','Ver pantalla '],['Dia ','Day ','Día '],['Ver ','View ','Ver ']])if(text.startsWith(prefix))return (locale==='en'?en:es)+(prefix==='Lembrar '?translate(text.slice(prefix.length),locale):text.slice(prefix.length));
+ if(key==='de')return locale==='en'?'of':'de';
+ if(key==='às')return locale==='en'?' at ':' a las ';
+ return text;
+}

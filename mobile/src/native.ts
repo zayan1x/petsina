@@ -1,3 +1,4 @@
+import {translate} from './translations';
 import {Platform} from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -20,10 +21,10 @@ export async function scheduleReminder(id:string,date:string){
  const when=new Date(date).getTime()-60*60*1000;
  if(!Number.isFinite(when)||when<=Date.now())throw new Error('Escolha um cuidado com mais de uma hora de antecedência.');
  const N=await import('expo-notifications');
- if(Platform.OS==='android')await N.setNotificationChannelAsync('cuidados',{name:'Lembretes de cuidados',importance:N.AndroidImportance.DEFAULT});
+ if(Platform.OS==='android')await N.setNotificationChannelAsync('cuidados',{name:translate('Lembretes de cuidados'),importance:N.AndroidImportance.DEFAULT});
  let permission=await N.getPermissionsAsync();if(!permission.granted)permission=await N.requestPermissionsAsync();if(!permission.granted)throw new Error('Permita notificações nas configurações do celular para receber lembretes.');
  await N.cancelScheduledNotificationAsync('petsina-'+id);
- await N.scheduleNotificationAsync({identifier:'petsina-'+id,content:{title:'Você tem um cuidado agendado',body:'Abra o PetSINA para conferir os detalhes.',sound:'default',data:{careDate:date}},trigger:{type:N.SchedulableTriggerInputTypes.DATE,date:new Date(when),channelId:'cuidados'}});
+ await N.scheduleNotificationAsync({identifier:'petsina-'+id,content:{title:translate('Você tem um cuidado agendado'),body:translate('Abra o PetSINA para conferir os detalhes.'),sound:'default',data:{careDate:date}},trigger:{type:N.SchedulableTriggerInputTypes.DATE,date:new Date(when),channelId:'cuidados'}});
 }
 export async function clearReminders(){if(Platform.OS!=='web'){const N=await import('expo-notifications');await N.cancelAllScheduledNotificationsAsync();}}
 export async function reconcileReminders(data:MobileSnapshot){

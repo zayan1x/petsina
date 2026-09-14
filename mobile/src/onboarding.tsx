@@ -1,5 +1,6 @@
+import {LocalizedPressable as Pressable,LocalizedText as Text} from './i18n';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Animated,Easing,Platform,Pressable,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
+import {Animated,Easing,Platform,StyleSheet,View,type ImageSourcePropType} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import {Icon} from './ui';
 

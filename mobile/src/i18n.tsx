@@ -1,0 +1,20 @@
+import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
+import {ActivityIndicator,Platform,Pressable,Text,TextInput,View} from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import {setCurrentLocale,translate,type Locale} from './translations';
+export const languageOptions=[{code:'pt' as const,label:'Português',detail:'Brasil'},{code:'en' as const,label:'English',detail:'United States'},{code:'es' as const,label:'Español',detail:'Latinoamérica'}];
+const key='petsina.locale.v1';
+const storage={read:async()=>Platform.OS==='web'?localStorage.getItem(key):SecureStore.getItemAsync(key),write:async(value:string)=>{if(Platform.OS==='web')localStorage.setItem(key,value);else await SecureStore.setItemAsync(key,value)}};
+const LanguageContext=createContext({locale:'pt' as Locale,language:'Português',setLanguage:(_label:string)=>{},error:''});
+export function LanguageProvider({children}:{children:React.ReactNode}){
+ const [locale,setLocale]=useState<Locale>('pt'),[ready,setReady]=useState(false),[error,setError]=useState(''),writes=useRef(Promise.resolve());
+ useEffect(()=>{let active=true;void storage.read().then(value=>{if(active&&['pt','en','es'].includes(value||'')){setCurrentLocale(value as Locale);setLocale(value as Locale)}}).catch(()=>{}).finally(()=>{if(active)setReady(true)});return()=>{active=false}},[]);
+ function setLanguage(label:string){const selected=languageOptions.find(option=>option.label===label);if(!selected)return;setCurrentLocale(selected.code);setLocale(selected.code);setError('');writes.current=writes.current.catch(()=>{}).then(async()=>{await storage.write(selected.code);setError('')}).catch(()=>setError('Não foi possível salvar o idioma neste dispositivo. Tente novamente.'))}
+ if(!ready)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#eeebff'}}><ActivityIndicator color="#8885ee"/></View>;
+ return <LanguageContext.Provider value={{locale,language:languageOptions.find(option=>option.code===locale)!.label,setLanguage,error}}>{children}</LanguageContext.Provider>;
+}
+export const useLanguage=()=>useContext(LanguageContext);
+export function LocalizedText({children,verbatim=false,...props}:React.ComponentProps<typeof Text>&{verbatim?:boolean}){const {locale}=useLanguage();return <Text {...props} accessibilityLabel={props.accessibilityLabel?translate(props.accessibilityLabel,locale):undefined}>{verbatim?children:React.Children.map(children,child=>typeof child==='string'?translate(child,locale):child)}</Text>}
+export const LocalizedInput=React.forwardRef<TextInput,React.ComponentProps<typeof TextInput>>(function LocalizedInput(props,ref){const {locale}=useLanguage();return <TextInput {...props} ref={ref} placeholder={props.placeholder?translate(props.placeholder,locale):undefined} accessibilityLabel={props.accessibilityLabel?translate(props.accessibilityLabel,locale):undefined}/>});
+export const LocalizedPressable=React.forwardRef<View,React.ComponentProps<typeof Pressable>>(function LocalizedPressable(props,ref){const {locale}=useLanguage();return <Pressable {...props} ref={ref} accessibilityLabel={props.accessibilityLabel?translate(props.accessibilityLabel,locale):undefined} accessibilityHint={props.accessibilityHint?translate(props.accessibilityHint,locale):undefined}/>});
+export function LanguagePicker(){const {language,setLanguage,error}=useLanguage();return <View style={{gap:12}}><LocalizedText style={{fontSize:17,fontWeight:'700',color:'#25263b'}}>Idioma do aplicativo</LocalizedText><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{languageOptions.map(option=><Pressable key={option.code} accessibilityRole="button" accessibilityLabel={option.label} accessibilityState={{selected:language===option.label}} onPress={()=>setLanguage(option.label)} style={{padding:13,minHeight:44,borderRadius:15,backgroundColor:language===option.label?'#8885ee':'#f0edfc'}}><Text style={{fontWeight:'600',color:language===option.label?'#fff':'#555185'}}>{option.label}</Text></Pressable>)}</View>{!!error&&<LocalizedText accessibilityRole="alert">{error}</LocalizedText>}</View>}

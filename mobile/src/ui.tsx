@@ -1,5 +1,7 @@
+import {LocalizedPressable as Pressable,LocalizedText as Text,useLanguage} from './i18n';
+import {translate} from './translations';
 import React,{useEffect,useState} from 'react';
-import {Pressable,Text,View,StyleSheet,Image,Platform,type StyleProp,type ViewStyle} from 'react-native';
+import {View,StyleSheet,Image,Platform,type StyleProp,type ViewStyle} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type {Pet} from '../../shared/mobile-contract';
@@ -7,6 +9,8 @@ export function AppBackdrop({tone='lavender'}:{tone?:string}){const accent=tone=
 export type IconName=React.ComponentProps<typeof Ionicons>['name'];
 export const colors={ink:'#25263b',muted:'#77768c',primary:'#8885ee',paper:'#fafafd',line:'#eeedf5',lime:'#e5e1ff'};
 export function SecureImage(props:React.ComponentProps<typeof Image>){
+ const {locale}=useLanguage();
+ props={...props,accessibilityLabel:props.accessibilityLabel?translate(props.accessibilityLabel,locale):undefined};
  const source=props.source&&!Array.isArray(props.source)&&typeof props.source==='object'?props.source:null;
  const uri=source?.uri,authorization=source?.headers?.Authorization;
  const [loaded,setLoaded]=useState<{uri:string;authorization:string;blob:string}|null>(null);
