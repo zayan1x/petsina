@@ -24,11 +24,11 @@ Configuração pública não é chave administrativa. Não coloque arquivos de c
 
 O app cria a conta no Firebase, envia confirmação de e-mail e permite recuperar senha. O servidor só aceita ID tokens RS256 assinados pelo Firebase, com projeto, emissor, validade e e-mail confirmado verificados. Um UID ou e-mail enviado pelo cliente não concede acesso.
 
-Para acessar dados clínicos, o cliente usa uma vez o código emitido pela recepção. A vinculação UID → clínica → tutor fica em `mobile_firebase_links`. O consumo da mesma senha de convite é atômico, inclusive entre duas contas concorrentes. A recepção pode revogar a vinculação e os dispositivos via acesso já existente. O login anterior por código continua disponível.
+Ao entrar, o tutor já recebe seu espaço pessoal e pode cadastrar os próprios pets com nome, espécie, raça, sexo e foto. Esses dados ficam nas tabelas `mobile_accounts` e `mobile_account_pets`, separados por UID do Firebase. Para acessar dados clínicos de um estabelecimento, o cliente usa uma vez o código emitido pela recepção. A vinculação UID → clínica → tutor fica em `mobile_firebase_links`. O consumo da mesma senha de convite é atômico, inclusive entre duas contas concorrentes. A recepção pode revogar a vinculação e os dispositivos via acesso já existente. O login anterior por código continua disponível.
 
-O contexto atual ainda abre um estabelecimento por vez, usando a vinculação mais recente. Esta integração não implementa agregação real de prontuários entre clínicas. Cada consulta de dados continua restrita ao tutor vinculado.
+O espaço pessoal não depende de uma clínica. A próxima etapa da integração relacionará cada pet criado pelo tutor aos prontuários mantidos separadamente pelos estabelecimentos, sem transferir a propriedade do perfil pessoal para a clínica.
 
-O SDK nativo mantém a sessão Firebase no aparelho. A sessão D1 anterior permanece no SecureStore. A prévia Web usa autenticação Firebase apenas em memória. O idioma continua sendo a única preferência persistida pela prévia.
+O SDK nativo mantém a sessão Firebase no aparelho. A sessão D1 anterior permanece no SecureStore. A prévia Web usa a persistência local do Firebase, permitindo fechar e abrir novamente sem digitar a senha enquanto a sessão continuar válida.
 
 Excluir a conta requer confirmação e senha novamente, exclui o usuário Firebase e remove suas vinculações/dispositivos do D1. Registros clínicos ficam com a clínica. Se a remoção do D1 falhar após excluir o usuário, tente novamente enquanto o ID token ainda for válido ou solicite revogação à recepção. A validação local de JWT não consulta revogação no Firebase: tokens emitidos anteriormente podem permanecer válidos até expirar; a remoção das vinculações corta o acesso aos registros imediatamente.
 

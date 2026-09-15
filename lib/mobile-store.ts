@@ -1,7 +1,7 @@
 import {AppError,context,database,mutate} from './vet-store';
 import {firebaseIdentity} from './firebase-identity';
 import type {VetData} from './vet-data';
-import {mobileServices,type MobileSnapshot,type Booking} from '../shared/mobile-contract';
+import {mobileServices,type MobileSnapshot,type Booking,type PersonalPetInput,type PetPreferences} from '../shared/mobile-contract';
 
 const now=()=>Math.floor(Date.now()/1000);
 export const mobileHash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -61,6 +61,33 @@ export async function mobileContext(request:Request){
  return accessContext(access);
 }
 type MobileContext=Awaited<ReturnType<typeof mobileContext>>;
+const clean=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):'';
+export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
+ const identity=await firebaseIdentity(request),db=database(),stamp=now();
+ const fallback=identity.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,80)||'Tutor';
+ await db.prepare('INSERT INTO mobile_accounts(uid,email,name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email,updated_at=excluded.updated_at').bind(identity.uid,identity.email,fallback,stamp,stamp).run();
+ const account=await db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>();
+ const pets=(await db.prepare('SELECT id,name,species,breed,sex,photo,food,activities,personality FROM mobile_account_pets WHERE uid=? ORDER BY created_at').bind(identity.uid).all<any>()).results;
+ return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:'',weight:0,allergies:'',photo:p.photo,preferences:{food:p.food,activities:p.activities,personality:p.personality}})),appointments:[],vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[]};
+}
+export async function saveAccountPet(request:Request,input:PersonalPetInput){
+ const identity=await firebaseIdentity(request),name=clean(input?.name,80),species=clean(input?.species,30),breed=clean(input?.breed,80),sex=clean(input?.sex,20),photo=clean(input?.photo,500);
+ if(!name||!['Canina','Felina','Outra'].includes(species)||!breed||!['Macho','Fêmea'].includes(sex))throw new AppError('Preencha nome, espécie, raça e sexo do pet.');
+ if(!photo.startsWith('/api/mobile/file?key='))throw new AppError('Adicione uma foto do pet.');
+ let key='';try{key=new URL(photo,'https://local').searchParams.get('key')||''}catch{}
+ if(!key.startsWith('accounts/'+identity.uid+'/'))throw new AppError('Foto inválida.',403);
+ const id=input.id&&/^[-\w]{16,64}$/.test(input.id)?input.id:crypto.randomUUID(),stamp=now(),db=database();
+ const existing=await db.prepare('SELECT uid FROM mobile_account_pets WHERE id=?').bind(id).first<{uid:string}>();if(existing&&existing.uid!==identity.uid)throw new AppError('Pet não encontrado.',404);
+ await db.prepare('INSERT INTO mobile_account_pets(id,uid,name,species,breed,sex,photo,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,species=excluded.species,breed=excluded.breed,sex=excluded.sex,photo=excluded.photo,updated_at=excluded.updated_at WHERE mobile_account_pets.uid=excluded.uid').bind(id,identity.uid,name,species,breed,sex,photo,stamp,stamp).run();
+ return accountSnapshot(request);
+}
+export async function saveAccountPetPreferences(request:Request,petId:unknown,preferences:PetPreferences){
+ const identity=await firebaseIdentity(request),values=['food','activities','personality'].map(key=>(preferences as any)?.[key]);
+ if(typeof petId!=='string'||values.some(v=>typeof v!=='string'||v.length>240))throw new AppError('Preencha o perfil com até 240 caracteres por campo.');
+ const result=await database().prepare('UPDATE mobile_account_pets SET food=?,activities=?,personality=?,updated_at=? WHERE id=? AND uid=?').bind(...values,now(),petId,identity.uid).run();
+ if(result.meta.changes!==1)throw new AppError('Pet não encontrado.',404);
+ return accountSnapshot(request);
+}
 export async function linkFirebase(request:Request,code:unknown,selectedTenant?:unknown){
  const identity=await firebaseIdentity(request);
  if(typeof code!=='string'||!/^[-\w]{32}$/.test(code))throw new AppError('Código inválido ou expirado.',401);

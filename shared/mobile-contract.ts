@@ -13,6 +13,7 @@ export interface MobileSnapshot {
  weights:{id:string;petId:string;date:string;weight:number}[];
  units:{id:string;name:string}[];professionals:{id:string;name:string;role:string}[];
 }
+export interface PersonalPetInput {id?:string;name:string;species:string;breed:string;sex:string;photo:string}
 export interface Booking {id:string;petId:string;date:string;time:string;service:string;professional:string;unit:string;notes:string}
 export const mobileServices=['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa'];
 export interface Establishment {id:string;name:string;subtitle:string;address:string;phone:string}

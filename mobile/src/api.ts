@@ -1,6 +1,6 @@
 import {Platform} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type {Booking,MobileSnapshot,Establishment} from '../../shared/mobile-contract';
+import type {Booking,MobileSnapshot,Establishment,PersonalPetInput} from '../../shared/mobile-contract';
 import {accountToken} from './firebase';
 
 const base=(process.env.EXPO_PUBLIC_API_URL||'').replace(/\/$/,'');
@@ -26,6 +26,13 @@ export const fetchSnapshot=(token:string)=>request<MobileSnapshot>(token);
 export const redeem=(code:string,tenantId?:string)=>request<{token:string}>(null,'',{action:'redeem',code:code.trim(),tenantId});
 export const searchEstablishments=(query:string)=>request<{establishments:Establishment[]}>(null,'/establishments?q='+encodeURIComponent(query));
 export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});
+export const savePersonalPet=(token:string,pet:PersonalPetInput)=>request<MobileSnapshot>(token,'',{action:'personal-pet',pet});
+export async function uploadPetPhoto(token:string,asset:{uri:string;file?:File|null;fileName?:string|null;mimeType?:string|null}){
+ const fresh=await accountToken()||token,form=new FormData();
+ if(Platform.OS==='web'&&asset.file)form.append('file',asset.file,asset.file.name);else form.append('file',{uri:asset.uri,name:asset.fileName||'pet.jpg',type:asset.mimeType||'image/jpeg'} as any);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+ try{const response=await fetch(base+'/api/mobile/file',{method:'POST',headers:{Authorization:'Bearer '+fresh},body:form,signal:controller.signal});const result=await response.json();if(!response.ok)throw new ApiError(result.error||'Não foi possível enviar a foto.',response.status);return result.url as string}finally{clearTimeout(timeout)}
+}
 export function photoSource(path:string,token:string|null){
  if(!path)return undefined;
  if(path==='demo:dog')return require('../assets/onboarding-dog-park.jpg');

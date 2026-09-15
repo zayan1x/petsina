@@ -71,6 +71,7 @@ Assim preparamos o aplicativo para a sua rotina.|We'll prepare the app for your 
 Aumentar quantidade|Increase quantity|Aumentar cantidad
 Diminuir quantidade|Decrease quantity|Disminuir cantidad
 Você poderá adicionar e editar cada pet depois que conectar sua clínica.|You can add and edit each pet after connecting your clinic.|Puedes añadir y editar cada mascota después de conectar tu clínica.
+Você poderá adicionar e editar seus pets assim que entrar na sua conta.|You can add and edit your pets as soon as you sign in.|Podrás añadir y editar tus mascotas en cuanto inicies sesión.
 Seu espaço, seus cuidados.|Your space, your care.|Tu espacio, tus cuidados.
 Encontre um estabelecimento para conectar seus registros. O aplicativo continua sendo o seu espaço pessoal.|Find a provider to connect your records. The app remains your personal space.|Encuentra un establecimiento para conectar tus registros. La aplicación sigue siendo tu espacio personal.
 Encontre sua clínica ou pet shop|Find your clinic or pet shop|Encuentra tu clínica o tienda de mascotas
@@ -127,6 +128,31 @@ Tudo tranquilo por aqui|All quiet here|Todo tranquilo por aquí
 Você ainda não tem um próximo cuidado agendado.|You don't have any upcoming care booked.|Aún no tienes un próximo cuidado reservado.
 QUEM FAZ PARTE DA SUA VIDA|PART OF YOUR LIFE|QUIEN FORMA PARTE DE TU VIDA
 Meus pets|My pets|Mis mascotas
+Adicionar pet|Add pet|Añadir mascota
+Adicionar outro pet|Add another pet|Añadir otra mascota
+Adicionar foto|Add photo|Añadir foto
+Escolher foto do pet|Choose pet photo|Elegir foto de la mascota
+Novo companheiro|New companion|Nuevo compañero
+Comece com o essencial. A clínica completa os dados de saúde durante os atendimentos.|Start with the essentials. The clinic completes the health details during visits.|Empieza con lo esencial. La clínica completa los datos de salud durante las consultas.
+Nome do pet|Pet name|Nombre de la mascota
+Como ele se chama?|What is their name?|¿Cómo se llama?
+Espécie|Species|Especie
+Canina|Dog|Canina
+Felina|Cat|Felina
+Outra|Other|Otra
+Raça|Breed|Raza
+Raça do pet|Pet breed|Raza de la mascota
+Ex.: SRD, Shih-tzu, Siamês|E.g. mixed breed, Shih Tzu, Siamese|Ej.: mestizo, Shih-tzu, Siamés
+Sexo|Sex|Sexo
+Macho|Male|Macho
+Fêmea|Female|Hembra
+Salvando...|Saving...|Guardando...
+Adicionar à minha família|Add to my family|Añadir a mi familia
+Adicione seu primeiro companheiro|Add your first companion|Añade tu primer compañero
+Crie o perfil do seu pet com nome, raça, sexo e uma foto.|Create your pet's profile with a name, breed, sex and photo.|Crea el perfil de tu mascota con nombre, raza, sexo y una foto.
+Comece com nome, espécie, raça, sexo e uma foto.|Start with a name, species, breed, sex and photo.|Empieza con nombre, especie, raza, sexo y una foto.
+Dados de saúde serão preenchidos pela clínica|Health details will be completed by the clinic|Los datos de salud serán completados por la clínica
+Ver perfil|View profile|Ver perfil
 Informações, histórico e muito cuidado em um só lugar.|Details, records and lots of care in one place.|Información, historial y mucho cuidado en un solo lugar.
 Peso atual ·|Current weight ·|Peso actual ·
 Ver perfil completo|View full profile|Ver perfil completo
@@ -176,6 +202,15 @@ Sua pasta está pronta|Your folder is ready|Tu carpeta está lista
 Documentos emitidos pela clínica ficarão disponíveis aqui.|Documents issued by your clinic will be available here.|Los documentos emitidos por la clínica estarán disponibles aquí.
 SEU ESPAÇO|YOUR SPACE|TU ESPACIO
 Meu perfil|My profile|Mi perfil
+Sua conta PetSINA reúne seus pets e os estabelecimentos que cuidam deles.|Your PetSINA account brings together your pets and the providers that care for them.|Tu cuenta PetSINA reúne a tus mascotas y los establecimientos que las cuidan.
+Seus dados estão conectados a este estabelecimento.|Your details are connected to this provider.|Tus datos están conectados a este establecimiento.
+Meus estabelecimentos|My providers|Mis establecimientos
+Nenhum estabelecimento conectado|No connected providers|Ningún establecimiento conectado
+Pesquise uma clínica ou pet shop quando quiser agendar um cuidado.|Search for a clinic or pet shop when you want to book care.|Busca una clínica o tienda de mascotas cuando quieras reservar un cuidado.
+Sair da conta|Sign out|Cerrar sesión
+Sair da sua conta?|Sign out of your account?|¿Cerrar sesión?
+Sua conta e seus pets continuarão salvos. Você poderá entrar novamente com o mesmo e-mail ou Google.|Your account and pets will remain saved. You can sign in again with the same email or Google.|Tu cuenta y tus mascotas seguirán guardadas. Podrás entrar de nuevo con el mismo correo o Google.
+Você pode sair da conta sem apagar seus pets. A exclusão da conta fica disponível nas configurações; registros clínicos podem precisar ser conservados pelos estabelecimentos.|You can sign out without deleting your pets. Account deletion is available in settings; providers may need to retain clinical records.|Puedes cerrar sesión sin eliminar tus mascotas. La eliminación de la cuenta está disponible en ajustes; los establecimientos pueden necesitar conservar los registros clínicos.
 Para atualizar seus dados, fale com a recepção.|To update your details, talk to reception.|Para actualizar tus datos, habla con recepción.
 Estabelecimento conectado|Connected provider|Establecimiento conectado
 Ligar|Call|Llamar

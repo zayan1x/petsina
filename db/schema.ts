@@ -25,3 +25,9 @@ export const mobilePetPreferences=sqliteTable('mobile_pet_preferences',{
  tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),petId:text('pet_id').notNull(),
  food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),
 },t=>[primaryKey({columns:[t.tenantId,t.tutorId,t.petId]})]);
+export const mobileAccounts=sqliteTable('mobile_accounts',{
+ uid:text('uid').primaryKey(),email:text('email').notNull(),name:text('name').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
+});
+export const mobileAccountPets=sqliteTable('mobile_account_pets',{
+ id:text('id').primaryKey(),uid:text('uid').notNull(),name:text('name').notNull(),species:text('species').notNull(),breed:text('breed').notNull(),sex:text('sex').notNull(),photo:text('photo').notNull().default(''),food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
+},t=>[index('idx_mobile_account_pets_uid').on(t.uid)]);

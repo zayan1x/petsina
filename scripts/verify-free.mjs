@@ -67,16 +67,24 @@ try{
  assert.equal((await req('/api/mobile',{action:'pet-profile',petId:'test-pet',preferences:{...profile,food:'x'.repeat(241)}},'',mobileHeaders)).status,400);
  console.log('PASS personal pet preferences persist and reject unrelated pets or oversized fields.');
  const accountTokens=await Promise.all(['firebase-a','firebase-b'].map(uid=>firebaseToken(uid))),accountHeaders=accountTokens.map(token=>({Authorization:'Bearer '+token}));
- assert.equal((await req('/api/mobile',null,'',accountHeaders[0])).status,428);
+ const emptyAccount=await req('/api/mobile',null,'',accountHeaders[0]);assert.equal(emptyAccount.status,200);assert.equal(emptyAccount.data.tenantId,'personal');assert.deepEqual(emptyAccount.data.pets,[]);
+ async function accountUpload(headers,content=bytes){const form=new FormData();form.set('file',new Blob([content],{type:'image/png'}),'companion.png');const request=new Request(origin+'/api/mobile/file',{method:'POST',headers:{Origin:origin,...headers},body:form});return mf.dispatchFetch(request.url,{method:'POST',headers:Object.fromEntries(request.headers),body:new Uint8Array(await request.arrayBuffer())});}
+ const personalUpload=await accountUpload(accountHeaders[0]);assert.equal(personalUpload.status,200,await personalUpload.clone().text());const personalPhoto=(await personalUpload.json()).url;
+ const personalPet=await req('/api/mobile',{action:'personal-pet',pet:{name:'Luna',species:'Felina',breed:'SRD',sex:'Fêmea',photo:personalPhoto}},'',accountHeaders[0]);assert.equal(personalPet.status,200,JSON.stringify(personalPet.data));assert.equal(personalPet.data.pets[0].name,'Luna');assert.equal(personalPet.data.pets[0].weight,0);
+ const personalPetId=personalPet.data.pets[0].id,personalKey=new URL(personalPhoto,origin).searchParams.get('key');
+ const personalRead=await mf.dispatchFetch(origin+'/api/mobile/file?key='+encodeURIComponent(personalKey),{headers:accountHeaders[0]});assert.equal(personalRead.status,200,await personalRead.clone().text());
+ assert.equal((await mf.dispatchFetch(origin+'/api/mobile/file?key='+encodeURIComponent(personalKey),{headers:accountHeaders[1]})).status,404);
+ const personalPreferences=await req('/api/mobile',{action:'pet-profile',petId:personalPetId,preferences:profile},'',accountHeaders[0]);assert.deepEqual(personalPreferences.data.pets[0].preferences,profile);
+ assert.equal((await req('/api/mobile',{action:'pet-profile',petId:personalPetId,preferences:profile},'',accountHeaders[1])).status,404);
  assert.equal((await req('/api/mobile',null,'',{Authorization:'Bearer '+await firebaseToken('firebase-a',{email_verified:false})})).status,401);
  const accountInvite=await req('/api/mobile/access',{action:'invite',tenantId:a,tutorId:'test-tutor'},owner);
  assert.equal((await req('/api/mobile',{action:'firebase-link',code:accountInvite.data.code,tenantId:b},'',accountHeaders[0])).status,409);
  const links=await Promise.all(accountHeaders.map(headers=>req('/api/mobile',{action:'firebase-link',code:accountInvite.data.code,tenantId:a},'',headers)));
  assert.equal(links.filter(r=>r.status===200).length,1,JSON.stringify(links.map(r=>r.data)));assert.ok(links.some(r=>[401,409].includes(r.status)));
  const winner=links.findIndex(r=>r.status===200),firebaseHeaders=accountHeaders[winner];
- const accountSnapshot=await req('/api/mobile',null,'',firebaseHeaders);assert.equal(accountSnapshot.status,200);assert.equal(accountSnapshot.data.tutor.id,'test-tutor');
- assert.equal((await req('/api/mobile',null,'',accountHeaders[1-winner])).status,428);
- assert.equal((await req('/api/mobile',{action:'pet-profile',petId:'not-owned',preferences:profile},'',firebaseHeaders)).status,403);
+ const accountSnapshot=await req('/api/mobile',null,'',firebaseHeaders);assert.equal(accountSnapshot.status,200);assert.equal(accountSnapshot.data.tenantId,'personal');
+ assert.equal((await req('/api/mobile',null,'',accountHeaders[1-winner])).status,200);
+ assert.equal((await req('/api/mobile',{action:'pet-profile',petId:'not-owned',preferences:profile},'',firebaseHeaders)).status,404);
  assert.equal((await req('/api/mobile/push',{action:'register',token:'test-device-token-123456789',locale:'en'},'',mobileHeaders)).status,403);
  assert.equal((await req('/api/mobile/push',{action:'register',token:'test-device-token-123456789',locale:'en'},'',firebaseHeaders)).status,200);
  assert.equal((await db.prepare('SELECT tutor_id,locale FROM mobile_push_devices').first()).locale,'en');
@@ -93,7 +101,7 @@ try{
  assert.equal((await req('/api/clinic',null,'',firebaseHeaders)).data.authenticated,false);
  assert.equal((await req('/api/mobile/push',{action:'register',token:'another-device-token-123456789',locale:'es'},'',firebaseHeaders)).status,200);
  const accountDeleted=await mf.dispatchFetch(origin+'/api/mobile?action=account-links',{method:'DELETE',headers:firebaseHeaders});assert.equal(accountDeleted.status,200);
- assert.equal((await req('/api/mobile',null,'',firebaseHeaders)).status,428);assert.equal((await db.prepare('SELECT count(*) AS n FROM mobile_push_devices').first()).n,0);
+ const afterDelete=await req('/api/mobile',null,'',firebaseHeaders);assert.equal(afterDelete.status,200);assert.deepEqual(afterDelete.data.pets,[]);assert.equal((await db.prepare('SELECT count(*) AS n FROM mobile_push_devices').first()).n,0);
  assert.equal((await req('/api/mobile',null,'',mobileHeaders)).status,200);
  console.log('PASS Firebase clinic invitation race, account isolation, private records, device registration and self-unlink cleanup.');
  const fileKey=new URL(file.url,origin).searchParams.get('key');const photo=await mf.dispatchFetch(origin+'/api/mobile/file?key='+encodeURIComponent(fileKey),{headers:mobileHeaders});assert.equal(photo.status,200);assert.deepEqual(new Uint8Array(await photo.arrayBuffer()),bytes);

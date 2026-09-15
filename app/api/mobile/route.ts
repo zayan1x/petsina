@@ -1,12 +1,14 @@
 import {AppError} from '@/lib/vet-store';
 import {firebaseIdentity} from '@/lib/firebase-identity';
 import {database} from '@/lib/vet-store';
-import {mobileContext,mobileSnapshot,redeemAccess,book,slots,savePetPreferences,linkFirebase} from '@/lib/mobile-store';
+import {mobileContext,mobileSnapshot,redeemAccess,book,slots,savePetPreferences,linkFirebase,accountSnapshot,saveAccountPet,saveAccountPetPreferences} from '@/lib/mobile-store';
 export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(error:unknown)=>reply({error:error instanceof AppError?error.message:'Não foi possível conectar à clínica. Tente novamente.'},error instanceof AppError?error.status:503);
 export async function GET(request:Request){try{
- const ctx=await mobileContext(request),url=new URL(request.url);
+ const url=new URL(request.url),bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]||'';
+ if(bearer.includes('.')&&!url.searchParams.get('action'))return reply(await accountSnapshot(request));
+ const ctx=await mobileContext(request);
  if(url.searchParams.get('action')==='slots')return reply({slots:slots(ctx,url.searchParams.get('date')||'',url.searchParams.get('professional')||'',url.searchParams.get('service')||'',url.searchParams.get('unit')||'')});
  return reply(mobileSnapshot(ctx));
 }catch(e){return fail(e)}}
@@ -16,6 +18,9 @@ export async function POST(request:Request){try{
  let body;try{body=JSON.parse(raw)}catch{throw new AppError('Pedido inválido.')}
  if(body.action==='redeem')return reply(await redeemAccess(body.code,body.tenantId));
  if(body.action==='firebase-link')return reply(await linkFirebase(request,body.code,body.tenantId));
+ const bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]||'';
+ if(bearer.includes('.')&&body.action==='personal-pet')return reply(await saveAccountPet(request,body.pet));
+ if(bearer.includes('.')&&body.action==='pet-profile')return reply(await saveAccountPetPreferences(request,body.petId,body.preferences));
  const ctx=await mobileContext(request);
  if(body.action==='pet-profile'){await savePetPreferences(ctx,body);return reply(mobileSnapshot(await mobileContext(request)));}
  if(body.action!=='book')throw new AppError('Operação inválida.');
@@ -24,7 +29,7 @@ export async function POST(request:Request){try{
 export async function DELETE(request:Request){try{
  if(new URL(request.url).searchParams.get('action')==='account-links'){
   const identity=await firebaseIdentity(request),db=database();
-  await db.batch([db.prepare('DELETE FROM mobile_push_devices WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_firebase_links WHERE uid=?').bind(identity.uid)]);return reply({ok:true});
+  await db.batch([db.prepare('DELETE FROM mobile_push_devices WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_firebase_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_account_pets WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_accounts WHERE uid=?').bind(identity.uid)]);return reply({ok:true});
  }
  const ctx=await mobileContext(request);
  // Deleting access affects this device only; clinical records remain at the clinic.
