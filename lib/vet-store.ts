@@ -2,7 +2,7 @@ import {env} from 'cloudflare:workers';
 import {sendCarePush} from './firebase-push';
 import {getChatGPTUser,usesStandaloneAuth} from '@/app/chatgpt-auth';
 import {seedData,roles,TODAY,stages,services,type VetData} from './vet-data';
-import {addTutorPhotosToClinicSnapshot,reconcileTutorPetPhotos} from './pet-photo-links';
+import {addTutorPhotosToClinicSnapshot,reconcileClinicPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
 export class AppError extends Error {constructor(message:string,public status=400){super(message)}}
 export const database=()=>{if(!env.DB)throw new AppError('O armazenamento está indisponível. Tente novamente.',503);return env.DB};
 export async function context(tenantId?:string|null){
@@ -38,7 +38,7 @@ export function filtered(ctx:Awaited<ReturnType<typeof context>>){let d=structur
  return {...seedDataEmpty(),...d};
 }
 function seedDataEmpty(){return Object.fromEntries(Object.keys(seedData()).map(k=>[k,[]]));}
-export async function snapshot(ctx:Awaited<ReturnType<typeof context>>){const companies=ctx.isSina?(await ctx.db.prepare('SELECT id,name,status,payload FROM tenants').all<any>()).results.map(t=>{const s=JSON.parse(t.payload).settings[0];return {id:t.id,name:t.name,status:t.status,plan:s.plan,color:s.color,monthly:s.plan==='Clínico'?349:199};}):[];const d=filtered(ctx);await addTutorPhotosToClinicSnapshot(ctx.db,ctx.tenant.id,d.pets);d.companies=companies;return {data:d,tenantId:ctx.tenant.id,revision:ctx.tenant.revision,user:{name:ctx.user.displayName,email:ctx.user.email,role:ctx.role,isSina:ctx.isSina,tutorId:ctx.tutorId},authenticated:true};}
+export async function snapshot(ctx:Awaited<ReturnType<typeof context>>){const companies=ctx.isSina?(await ctx.db.prepare('SELECT id,name,status,payload FROM tenants').all<any>()).results.map(t=>{const s=JSON.parse(t.payload).settings[0];return {id:t.id,name:t.name,status:t.status,plan:s.plan,color:s.color,monthly:s.plan==='Clínico'?349:199};}):[];await reconcileClinicPetPhotos(ctx.db,ctx.tenant.id,ctx.data.pets);const d=filtered(ctx);await addTutorPhotosToClinicSnapshot(ctx.db,ctx.tenant.id,d.pets);d.companies=companies;return {data:d,tenantId:ctx.tenant.id,revision:ctx.tenant.revision,user:{name:ctx.user.displayName,email:ctx.user.email,role:ctx.role,isSina:ctx.isSina,tutorId:ctx.tutorId},authenticated:true};}
 export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  const {action,kind,record}=body;if(body.revision!==ctx.tenant.revision)throw new AppError('Os dados foram atualizados em outra janela. Recarregue e tente novamente.',409);
  if(!['save','stock','company','company-status'].includes(action))throw new AppError('Operação inválida.');

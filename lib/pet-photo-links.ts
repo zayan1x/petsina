@@ -32,6 +32,11 @@ export async function reconcileAccountPetPhotos(db:D1Like,uid:string){
  }
 }
 
+export async function reconcileClinicPetPhotos(db:D1Like,tenantId:string,clinicPets:RecordData[]){
+ const tutors=(await db.prepare('SELECT DISTINCT tutor_id FROM mobile_firebase_links WHERE tenant_id=?').bind(tenantId).all<{tutor_id:string}>()).results as {tutor_id:string}[];
+ for(const {tutor_id:tutorId} of tutors)await reconcileTutorPetPhotos(db,tenantId,tutorId,clinicPets);
+}
+
 export async function addTutorPhotosToClinicSnapshot(db:D1Like,tenantId:string,pets:RecordData[]){
  if(!pets.length)return;
  const links=(await db.prepare(`SELECT l.clinic_pet_id,l.account_pet_id
