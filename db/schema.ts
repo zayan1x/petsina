@@ -1,4 +1,4 @@
-import {sqliteTable,text,integer,index,blob,primaryKey} from 'drizzle-orm/sqlite-core';
+import {sqliteTable,text,integer,index,uniqueIndex,blob,primaryKey} from 'drizzle-orm/sqlite-core';
 export const firebaseLinks=sqliteTable('mobile_firebase_links',{
  uid:text('uid').notNull(),tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),createdAt:integer('created_at').notNull(),
 },t=>[primaryKey({columns:[t.uid,t.tenantId]}),index('idx_firebase_tutor').on(t.tenantId,t.tutorId)]);
@@ -31,3 +31,6 @@ export const mobileAccounts=sqliteTable('mobile_accounts',{
 export const mobileAccountPets=sqliteTable('mobile_account_pets',{
  id:text('id').primaryKey(),uid:text('uid').notNull(),name:text('name').notNull(),species:text('species').notNull(),breed:text('breed').notNull(),sex:text('sex').notNull(),photo:text('photo').notNull().default(''),food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
 },t=>[index('idx_mobile_account_pets_uid').on(t.uid)]);
+export const mobileClinicPetLinks=sqliteTable('mobile_clinic_pet_links',{
+ tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),clinicPetId:text('clinic_pet_id').notNull(),accountPetId:text('account_pet_id').notNull(),uid:text('uid').notNull(),createdAt:integer('created_at').notNull(),
+},t=>[primaryKey({columns:[t.tenantId,t.clinicPetId]}),uniqueIndex('idx_mobile_clinic_account_pet').on(t.tenantId,t.accountPetId),index('idx_mobile_clinic_tutor').on(t.tenantId,t.tutorId)]);

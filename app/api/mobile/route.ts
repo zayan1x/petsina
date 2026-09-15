@@ -29,12 +29,12 @@ export async function POST(request:Request){try{
 export async function DELETE(request:Request){try{
  if(new URL(request.url).searchParams.get('action')==='account-links'){
   const identity=await firebaseIdentity(request),db=database();
-  await db.batch([db.prepare('DELETE FROM mobile_push_devices WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_firebase_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_account_pets WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_accounts WHERE uid=?').bind(identity.uid)]);return reply({ok:true});
+  await db.batch([db.prepare('DELETE FROM mobile_push_devices WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_firebase_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_account_pets WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_accounts WHERE uid=?').bind(identity.uid)]);return reply({ok:true});
  }
  const ctx=await mobileContext(request);
  // Deleting access affects this device only; clinical records remain at the clinic.
  if(ctx.access.kind==='firebase'){
-  await ctx.db.batch([ctx.db.prepare('DELETE FROM mobile_push_devices WHERE uid=? AND tenant_id=?').bind(ctx.access.id,ctx.tenant.id),ctx.db.prepare('DELETE FROM mobile_firebase_links WHERE uid=? AND tenant_id=?').bind(ctx.access.id,ctx.tenant.id)]);
+  await ctx.db.batch([ctx.db.prepare('DELETE FROM mobile_push_devices WHERE uid=? AND tenant_id=?').bind(ctx.access.id,ctx.tenant.id),ctx.db.prepare('DELETE FROM mobile_clinic_pet_links WHERE uid=? AND tenant_id=?').bind(ctx.access.id,ctx.tenant.id),ctx.db.prepare('DELETE FROM mobile_firebase_links WHERE uid=? AND tenant_id=?').bind(ctx.access.id,ctx.tenant.id)]);
   return reply({ok:true});
  }
  await ctx.db.prepare('DELETE FROM mobile_access WHERE id=?').bind(ctx.access.id).run();return reply({ok:true});

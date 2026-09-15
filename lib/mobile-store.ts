@@ -2,6 +2,7 @@ import {AppError,context,database,mutate} from './vet-store';
 import {firebaseIdentity} from './firebase-identity';
 import type {VetData} from './vet-data';
 import {mobileServices,type MobileSnapshot,type Booking,type PersonalPetInput,type PetPreferences} from '../shared/mobile-contract';
+import {reconcileAccountPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
 
 const now=()=>Math.floor(Date.now()/1000);
 export const mobileHash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -23,7 +24,7 @@ export async function revokeTutor(tenantId:string,tutorId:string){
  const ctx=await context(tenantId);
  if(!['Administrador','Recepcionista'].includes(ctx.role))throw new AppError('Acesso não autorizado.',403);
  await ctx.db.prepare('DELETE FROM mobile_access WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId).run();
- await ctx.db.batch([ctx.db.prepare('DELETE FROM mobile_push_devices WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId),ctx.db.prepare('DELETE FROM mobile_firebase_links WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId)]);
+ await ctx.db.batch([ctx.db.prepare('DELETE FROM mobile_push_devices WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId),ctx.db.prepare('DELETE FROM mobile_clinic_pet_links WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId),ctx.db.prepare('DELETE FROM mobile_firebase_links WHERE tenant_id=? AND tutor_id=?').bind(tenantId,tutorId)]);
 }
 export async function redeemAccess(code:unknown,selectedTenant?:unknown){
  if(typeof code!=='string'||!/^[-\w]{32}$/.test(code))throw new AppError('Código inválido ou expirado.',401);
@@ -79,6 +80,7 @@ export async function saveAccountPet(request:Request,input:PersonalPetInput){
  const id=input.id&&/^[-\w]{16,64}$/.test(input.id)?input.id:crypto.randomUUID(),stamp=now(),db=database();
  const existing=await db.prepare('SELECT uid FROM mobile_account_pets WHERE id=?').bind(id).first<{uid:string}>();if(existing&&existing.uid!==identity.uid)throw new AppError('Pet não encontrado.',404);
  await db.prepare('INSERT INTO mobile_account_pets(id,uid,name,species,breed,sex,photo,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,species=excluded.species,breed=excluded.breed,sex=excluded.sex,photo=excluded.photo,updated_at=excluded.updated_at WHERE mobile_account_pets.uid=excluded.uid').bind(id,identity.uid,name,species,breed,sex,photo,stamp,stamp).run();
+ await reconcileAccountPetPhotos(db,identity.uid);
  return accountSnapshot(request);
 }
 export async function saveAccountPetPreferences(request:Request,petId:unknown,preferences:PetPreferences){
@@ -104,6 +106,7 @@ export async function linkFirebase(request:Request,code:unknown,selectedTenant?:
   db.prepare("DELETE FROM mobile_access WHERE id=? AND token_hash=? AND kind='invite'").bind(access.id,hash),
  ]);
  if(!results[0].meta.changes)throw new AppError('Este código já foi utilizado. Solicite outro à clínica.',409);
+ await reconcileTutorPetPhotos(db,ctx.tenant.id,ctx.tutorId,ctx.data.pets);
  return {ok:true,tenantId:ctx.tenant.id};
 }
 export async function savePetPreferences(ctx:MobileContext,body:any){

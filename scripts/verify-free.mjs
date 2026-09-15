@@ -83,6 +83,13 @@ try{
  assert.equal(links.filter(r=>r.status===200).length,1,JSON.stringify(links.map(r=>r.data)));assert.ok(links.some(r=>[401,409].includes(r.status)));
  const winner=links.findIndex(r=>r.status===200),firebaseHeaders=accountHeaders[winner];
  const accountSnapshot=await req('/api/mobile',null,'',firebaseHeaders);assert.equal(accountSnapshot.status,200);assert.equal(accountSnapshot.data.tenantId,'personal');
+ await save(a,'pets',{id:'linked-account-pet',name:'Linked Pet',species:'Canina',breed:'SRD',sex:'Macho',tutorId:'test-tutor'});
+ const linkedUpload=await accountUpload(firebaseHeaders,Uint8Array.from([1,2,3,4,5]));assert.equal(linkedUpload.status,200);const linkedPhoto=(await linkedUpload.json()).url;
+ const linkedPersonal=await req('/api/mobile',{action:'personal-pet',pet:{name:'Linked Pet',species:'Canina',breed:'SRD',sex:'Macho',photo:linkedPhoto}},'',firebaseHeaders);assert.equal(linkedPersonal.status,200,JSON.stringify(linkedPersonal.data));
+ const clinicWithTutorPhoto=await req('/api/clinic?tenant='+a,null,owner);const clinicPhoto=clinicWithTutorPhoto.data.data.pets.find(p=>p.id==='linked-account-pet').photo;
+ assert.match(clinicPhoto,/^\/api\/files\?tenant=.*&accountPet=/);const clinicPhotoRead=await mf.dispatchFetch(origin+clinicPhoto,{headers:{Cookie:owner}});assert.equal(clinicPhotoRead.status,200);assert.deepEqual(new Uint8Array(await clinicPhotoRead.arrayBuffer()),Uint8Array.from([1,2,3,4,5]));
+ assert.equal((await mf.dispatchFetch(origin+clinicPhoto,{headers:{Cookie:bSession.cookie}})).status,403);
+ console.log('PASS linked clinic staff can read tutor pet photos through the private clinic proxy.');
  assert.equal((await req('/api/mobile',null,'',accountHeaders[1-winner])).status,200);
  assert.equal((await req('/api/mobile',{action:'pet-profile',petId:'not-owned',preferences:profile},'',firebaseHeaders)).status,404);
  assert.equal((await req('/api/mobile/push',{action:'register',token:'test-device-token-123456789',locale:'en'},'',mobileHeaders)).status,403);
