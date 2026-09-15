@@ -6,12 +6,12 @@ O D1 continua sendo a fonte dos cadastros, pets, agenda e registros clínicos. F
 
 ### Estado da configuração em 14/09/2026
 
-O projeto `petsina-c9fab` está no plano Spark, com Email/Password ativado. Foram cadastrados Android e iOS (`com.sina.petsina`) e um aplicativo Web para a prévia. A configuração pública da prévia está no `.env` local ignorado, o Worker usa o mesmo ID de projeto e `petsina.josuefreire922.workers.dev` está autorizado no Authentication. Firebase Hosting não foi habilitado.
+O projeto `petsina-c9fab` está no plano Spark, com Email/Password ativado. Foram cadastrados Android e iOS (`com.sina.petsina`) e um aplicativo Web para a prévia. A configuração pública da prévia está no `.env` local ignorado, o Worker usa o mesmo ID de projeto e `petsina.josuefreire922.workers.dev` está autorizado no Authentication. Firebase Hosting não foi habilitado. O código também aceita login pelo Google; ele precisa ser habilitado em Authentication e seu cliente Web deve ser informado em `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` para os builds nativos.
 
 Os arquivos locais `mobile/google-services.json` e `mobile/GoogleService-Info.plist` usam os identificadores reais cadastrados e passaram pela introspecção nativa do Expo. Eles e o `.env` permanecem ignorados pelo Git. A conta de serviço real foi validada via OAuth e seus campos necessários estão nos secrets `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY` do Worker; a cópia JSON local foi removida. O FCM está pronto para Android, mas a entrega ainda deve ser verificada em um aparelho. APNs ainda requer uma conta Apple Developer. Não foi realizado um cadastro real com confirmação de e-mail; os testes de autorização anteriores usam tokens simulados.
 
 1. Na [Firebase Console](https://console.firebase.google.com/), crie o projeto PetSINA. Desative Google Analytics nesta etapa e mantenha o plano Spark.
-2. Em Authentication → Sign-in method, habilite Email/Password. Configure os modelos de confirmação e recuperação de senha. Esta primeira integração usa e-mail e senha; Google e Apple ainda precisam de seus respectivos clientes OAuth e integração dos provedores.
+2. Em Authentication → Sign-in method, habilite Email/Password e Google. Configure os modelos de confirmação e recuperação de senha. O login do Google usa popup na prévia e o SDK nativo no Android/iOS; Apple continua dependendo da conta Apple Developer.
 3. Cadastre um aplicativo Android com pacote **com.sina.petsina** e baixe `google-services.json`.
 4. Cadastre um aplicativo iOS com bundle ID **com.sina.petsina** e baixe `GoogleService-Info.plist`.
 5. Cadastre um aplicativo Web apenas para a prévia da mesma interface. Copie a configuração pública e autorize o domínio da prévia em Authentication → Settings → Authorized domains. Não habilite Firebase Hosting.

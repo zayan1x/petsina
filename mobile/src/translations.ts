@@ -3,12 +3,8 @@ export const localeTags:Record<Locale,string>={pt:'pt-BR',en:'en-US',es:'es-ES'}
 // Interface copy only. Names, clinical notes and user-entered values stay in their original language.
 const rows=`
 SUA CONTA PETSINA|YOUR PETSINA ACCOUNT|TU CUENTA PETSINA
-CUIDADO CONECTADO|CONNECTED CARE|CUIDADO CONECTADO
-Comece com a gente.|Get started with us.|Empieza con nosotros.
-Seus pets, suas clínicas e todos os cuidados em um só lugar.|Your pets, your clinics and all their care in one place.|Tus mascotas, tus clínicas y todos sus cuidados en un solo lugar.
-CRIE SUA CONTA|CREATE YOUR ACCOUNT|CREA TU CUENTA
-CONTINUE COM E-MAIL|CONTINUE WITH EMAIL|CONTINÚA CON CORREO
-OUTRAS FORMAS DE ENTRAR|OTHER WAYS TO SIGN IN|OTRAS FORMAS DE ENTRAR
+Continuar com Google|Continue with Google|Continuar con Google
+OU USE E-MAIL E SENHA|OR USE EMAIL AND PASSWORD|O USA CORREO Y CONTRASEÑA
 Confirme seu e-mail|Verify your email|Confirma tu correo
 O cuidado começa com você.|Care starts with you.|El cuidado empieza contigo.
 Seus companheiros, seu espaço.|Your companions, your space.|Tus compañeros, tu espacio.

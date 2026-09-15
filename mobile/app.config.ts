@@ -15,7 +15,7 @@ const config:ExpoConfig={
  android:{package:'com.sina.petsina',adaptiveIcon:{foregroundImage:'./assets/petsina-adaptive.png',backgroundColor:'#087f65'},blockedPermissions:['android.permission.RECORD_AUDIO','android.permission.READ_MEDIA_IMAGES','android.permission.READ_MEDIA_VIDEO','android.permission.READ_EXTERNAL_STORAGE','android.permission.WRITE_EXTERNAL_STORAGE']},
  web:{favicon:'./assets/petsina-icon.png',name:'PetSINA · Área do cliente',output:'single'},
  experiments:process.env.PETSINA_WEB_BASE_URL?{baseUrl:process.env.PETSINA_WEB_BASE_URL}:undefined,
- plugins:['expo-secure-store','expo-notifications','expo-sharing',...(firebase?['@react-native-firebase/app','@react-native-firebase/auth','@react-native-firebase/messaging','@react-native-firebase/crashlytics',['expo-build-properties',{ios:{useFrameworks:'dynamic'}}] as [string,Record<string,unknown>]]:[])],
+ plugins:['expo-secure-store','expo-notifications','expo-sharing',...(firebase?['@react-native-firebase/app','@react-native-firebase/auth','@react-native-firebase/messaging','@react-native-firebase/crashlytics','@react-native-google-signin/google-signin',['expo-build-properties',{ios:{useFrameworks:'dynamic'}}] as [string,Record<string,unknown>]]:[])],
  extra:{...(process.env.EAS_PROJECT_ID?{eas:{projectId:process.env.EAS_PROJECT_ID}}:{})},
 };
 if(firebase){config.android={...config.android,googleServicesFile:androidFirebase};config.ios={...config.ios,googleServicesFile:iosFirebase};}
