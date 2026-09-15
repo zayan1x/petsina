@@ -3,12 +3,12 @@ import {ActivityIndicator,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Vi
 import {LinearGradient} from 'expo-linear-gradient';
 import {LocalizedInput as TextInput,LocalizedPressable as Pressable,LocalizedText as Text,LanguagePicker} from './i18n';
 import {Icon,colors} from './ui';
-import {accountLogin,accountGoogleLogin,accountVerify,accountReset,accountLogout,accountDelete} from './firebase';
+import {accountLogin,accountGoogleLogin,accountVerify,accountResendVerification,accountReset,accountLogout,accountDelete} from './firebase';
 
 function AccountButton({title,onPress,disabled,busy,primary=false}:{title:string;onPress:()=>void;disabled?:boolean;busy?:boolean;primary?:boolean}){
- return <Pressable accessibilityRole="button" accessibilityState={{disabled:!!disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[styles.button,primary?styles.primaryButton:styles.softButton,{opacity:disabled?.48:pressed?.78:1,transform:[{scale:pressed?.985:1}]}]}>
-  {primary&&<LinearGradient pointerEvents="none" colors={['#d3d1ff','#bdb9f4']} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>} 
-  {busy?<ActivityIndicator color={primary?'#fff':colors.primary}/>:<Text style={[styles.buttonText,primary&&styles.primaryButtonText]}>{title}</Text>}
+ return <Pressable accessibilityRole="button" accessibilityState={{disabled:!!disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[styles.button,primary?styles.primaryButton:styles.softButton,{opacity:disabled?(primary?1:.48):pressed?.78:1,transform:[{scale:pressed?.985:1}]}]}>
+  {primary&&<LinearGradient pointerEvents="none" colors={disabled?['#e4e2fb','#d6d3f6']:['#9690f7','#7771e8']} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>}
+  {busy?<ActivityIndicator color={primary?'#fff':colors.primary}/>:<Text style={[styles.buttonText,primary&&(disabled?styles.primaryButtonDisabledText:styles.primaryButtonText)]}>{title}</Text>}
  </Pressable>
 }
 
@@ -34,7 +34,9 @@ export function AccountFlow({onReady,onCode,onDemo}:{onReady:(token:string)=>Pro
    <View style={styles.formCard}>
     {verify?<>
      <View style={styles.mailBadge}><Icon name="mail-open-outline" size={27} color={colors.primary}/></View><Text verbatim style={styles.accountEmail}>{email}</Text>
+     <Text style={styles.verifyHelp}>O e-mail pode levar alguns minutos. Confira também as pastas Spam e Promoções.</Text>
      <AccountButton title="Já confirmei meu e-mail" primary busy={busy} disabled={busy} onPress={()=>void run(async()=>{const token=await accountVerify();if(token)await onReady(token);else setMessage('Seu e-mail ainda não foi confirmado.')})}/>
+     <AccountButton title="Reenviar e-mail de confirmação" disabled={busy} onPress={()=>void run(async()=>{await accountResendVerification();setMessage('Enviamos um novo e-mail de confirmação.')})}/>
      <AccountButton title="Usar outra conta" disabled={busy} onPress={()=>void run(async()=>{await accountLogout();setVerify(false);setPassword('')})}/><AccountButton title="Excluir esta conta" disabled={busy} onPress={()=>setRemove(true)}/>
     </>:<>
      <GoogleButton busy={busy} disabled={busy} onPress={()=>void run(async()=>{const token=await accountGoogleLogin();await onReady(token)})}/>
@@ -58,6 +60,6 @@ const styles=StyleSheet.create({
  hero:{gap:14,paddingBottom:4},paw:{width:52,height:52,justifyContent:'center'},eyebrow:{fontSize:10,fontWeight:'800',letterSpacing:2.4,color:'#77758b'},title:{fontSize:31,fontWeight:'800',lineHeight:38,letterSpacing:-1.05,color:'#27273f',marginTop:8},subtitle:{fontSize:13,color:'#76758a',lineHeight:21,maxWidth:430},
  formCard:{...shadow,gap:14,padding:20,borderRadius:26,backgroundColor:'#ffffffd9',borderWidth:1,borderColor:'#ffffff',overflow:'hidden'},inputWrap:{minHeight:54,borderRadius:15,borderWidth:1,borderColor:'#dfe3df',backgroundColor:'#ffffffd8',paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:10},inputFocused:{borderColor:'#aaa5f3',shadowColor:'#8885ee',shadowOpacity:.12,shadowRadius:8,elevation:2},input:{flex:1,minHeight:52,fontSize:15,color:colors.ink,paddingVertical:12},eye:{width:34,height:44,alignItems:'center',justifyContent:'center'},passwordHint:{fontSize:11,color:'#838196',marginTop:-7,marginLeft:4},
  googleButton:{...shadow,minHeight:54,borderRadius:16,borderWidth:1,borderColor:'#dfe3df',backgroundColor:'#fff',paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11},googleIcon:{width:24,height:24,alignItems:'center',justifyContent:'center'},googleText:{fontSize:14,fontWeight:'700',color:'#353548'},orRow:{flexDirection:'row',alignItems:'center',gap:10,marginVertical:1},orLine:{height:1,flex:1,backgroundColor:'#dedee8'},orText:{fontSize:8,fontWeight:'800',letterSpacing:1.15,color:'#8a899b'},
- button:{...shadow,minHeight:53,borderRadius:16,alignItems:'center',justifyContent:'center',paddingHorizontal:18,paddingVertical:14,overflow:'hidden'},primaryButton:{backgroundColor:'#c4c0f8'},softButton:{backgroundColor:'#f9f7ffdd',borderWidth:1,borderColor:'#ffffff'},buttonText:{fontSize:14,fontWeight:'700',color:'#8681ee',textAlign:'center'},primaryButtonText:{color:'#fff'},
- languageCard:{...shadow,padding:20,borderRadius:26,backgroundColor:'#ffffffd9',borderWidth:1,borderColor:'#fff'},message:{borderRadius:14,backgroundColor:'#f0edff',padding:13,flexDirection:'row',alignItems:'flex-start',gap:9},messageText:{flex:1,fontSize:12,lineHeight:18,color:'#5d5a78'},removeBox:{gap:10,paddingTop:4},removeText:{fontSize:13,lineHeight:20,color:colors.ink},mailBadge:{width:54,height:54,borderRadius:18,alignItems:'center',justifyContent:'center',alignSelf:'center',backgroundColor:'#efedff'},accountEmail:{fontSize:14,fontWeight:'700',color:colors.ink,textAlign:'center'},
+ button:{...shadow,minHeight:53,borderRadius:16,alignItems:'center',justifyContent:'center',paddingHorizontal:18,paddingVertical:14,overflow:'hidden'},primaryButton:{backgroundColor:'#8885ee',shadowColor:'#6257c9',shadowOpacity:.24},softButton:{backgroundColor:'#f9f7ffdd',borderWidth:1,borderColor:'#ffffff'},buttonText:{fontSize:14,fontWeight:'700',color:'#7771e8',textAlign:'center'},primaryButtonText:{color:'#fff'},primaryButtonDisabledText:{color:'#716d91'},
+ languageCard:{...shadow,padding:20,borderRadius:26,backgroundColor:'#ffffffd9',borderWidth:1,borderColor:'#fff'},message:{borderRadius:14,backgroundColor:'#f0edff',padding:13,flexDirection:'row',alignItems:'flex-start',gap:9},messageText:{flex:1,fontSize:12,lineHeight:18,color:'#5d5a78'},removeBox:{gap:10,paddingTop:4},removeText:{fontSize:13,lineHeight:20,color:colors.ink},mailBadge:{width:54,height:54,borderRadius:18,alignItems:'center',justifyContent:'center',alignSelf:'center',backgroundColor:'#efedff'},accountEmail:{fontSize:14,fontWeight:'700',color:colors.ink,textAlign:'center'},verifyHelp:{fontSize:12,lineHeight:18,color:'#716f83',textAlign:'center',marginBottom:2},
 });

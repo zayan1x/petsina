@@ -12,6 +12,7 @@ export async function accountToken(){if(!firebaseEnabled)return null;const a=aut
 export async function accountLogin(email:string,password:string,create=false){const a=auth();const result=await (create?createUserWithEmailAndPassword(a,email.trim(),password):signInWithEmailAndPassword(a,email.trim(),password));if(!result.user.emailVerified)await sendEmailVerification(result.user);return result.user.getIdToken()}
 export async function accountGoogleLogin(){const result=await signInWithPopup(auth(),new GoogleAuthProvider(),browserPopupRedirectResolver);return result.user.getIdToken()}
 export async function accountVerify(){const user=auth().currentUser;if(!user)return null;await user.reload();return user.emailVerified?user.getIdToken(true):null}
+export async function accountResendVerification(){const user=auth().currentUser;if(!user)throw new Error('Entre novamente para reenviar a confirmação.');await sendEmailVerification(user)}
 export async function accountReset(email:string){await sendPasswordResetEmail(auth(),email.trim())}
 export async function accountLogout(){if(firebaseEnabled)await signOut(auth())}
 export async function enablePush():Promise<string>{throw new Error('As notificações ficam disponíveis no aplicativo instalado no celular.')}

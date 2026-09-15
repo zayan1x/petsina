@@ -9,6 +9,9 @@ Confirme seu e-mail|Verify your email|Confirma tu correo
 O cuidado começa com você.|Care starts with you.|El cuidado empieza contigo.
 Seus companheiros, seu espaço.|Your companions, your space.|Tus compañeros, tu espacio.
 Enviamos um link de confirmação. Abra seu e-mail e depois volte para continuar.|We sent a verification link. Check your email, then return to continue.|Enviamos un enlace de confirmación. Revisa tu correo y vuelve para continuar.
+O e-mail pode levar alguns minutos. Confira também as pastas Spam e Promoções.|The email may take a few minutes. Also check your Spam and Promotions folders.|El correo puede tardar unos minutos. Revisa también las carpetas Spam y Promociones.
+Reenviar e-mail de confirmação|Resend verification email|Reenviar correo de confirmación
+Enviamos um novo e-mail de confirmação.|We sent a new verification email.|Enviamos un nuevo correo de confirmación.
 Entre na sua conta para conectar seus pets e os estabelecimentos que cuidam deles.|Sign in to connect your pets and the establishments that care for them.|Inicia sesión para conectar tus mascotas y los establecimientos que las cuidan.
 Crie sua conta para reunir seus pets e conectar os lugares que cuidam deles.|Create your account to bring your pets together and connect the places that care for them.|Crea tu cuenta para reunir a tus mascotas y conectar los lugares que las cuidan.
 Use pelo menos 8 caracteres.|Use at least 8 characters.|Usa al menos 8 caracteres.
