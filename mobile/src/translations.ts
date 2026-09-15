@@ -8,10 +8,15 @@ O cuidado começa com você.|Care starts with you.|El cuidado empieza contigo.
 Seus companheiros, seu espaço.|Your companions, your space.|Tus compañeros, tu espacio.
 Enviamos um link de confirmação. Abra seu e-mail e depois volte para continuar.|We sent a verification link. Check your email, then return to continue.|Enviamos un enlace de confirmación. Revisa tu correo y vuelve para continuar.
 Entre na sua conta para conectar seus pets e os estabelecimentos que cuidam deles.|Sign in to connect your pets and the establishments that care for them.|Inicia sesión para conectar tus mascotas y los establecimientos que las cuidan.
+Crie sua conta para reunir seus pets e conectar os lugares que cuidam deles.|Create your account to bring your pets together and connect the places that care for them.|Crea tu cuenta para reunir a tus mascotas y conectar los lugares que las cuidan.
+Use pelo menos 8 caracteres.|Use at least 8 characters.|Usa al menos 8 caracteres.
+Mostrar senha|Show password|Mostrar contraseña
+Ocultar senha|Hide password|Ocultar contraseña
 Já confirmei meu e-mail|I've verified my email|Ya confirmé mi correo
 Usar outra conta|Use another account|Usar otra cuenta
 Excluir esta conta|Delete this account|Eliminar esta cuenta
 Senha|Password|Contraseña
+Seu e-mail|Your email|Tu correo
 Criar minha conta|Create my account|Crear mi cuenta
 Entrar na minha conta|Sign in to my account|Entrar en mi cuenta
 Já tenho uma conta|I already have an account|Ya tengo una cuenta

@@ -1,12 +1,56 @@
 import React,{useState} from 'react';
-import {KeyboardAvoidingView,Platform,ScrollView,View} from 'react-native';
-import {LocalizedText as Text,LocalizedInput as TextInput} from './i18n';
-import {LanguagePicker} from './i18n';
-import {Action,Card,Icon,s} from './ui';
+import {ActivityIndicator,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,View} from 'react-native';
+import {LinearGradient} from 'expo-linear-gradient';
+import {LocalizedInput as TextInput,LocalizedPressable as Pressable,LocalizedText as Text,LanguagePicker} from './i18n';
+import {Icon,colors} from './ui';
 import {accountLogin,accountVerify,accountReset,accountLogout,accountDelete} from './firebase';
+
+function AccountButton({title,onPress,disabled,busy,primary=false}:{title:string;onPress:()=>void;disabled?:boolean;busy?:boolean;primary?:boolean}){
+ return <Pressable accessibilityRole="button" accessibilityState={{disabled:!!disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[styles.button,primary?styles.primaryButton:styles.softButton,{opacity:disabled?.48:pressed?.78:1,transform:[{scale:pressed?.985:1}]}]}>
+  {primary&&<LinearGradient pointerEvents="none" colors={['#d3d1ff','#bdb9f4']} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>} 
+  {busy?<ActivityIndicator color={primary?'#fff':colors.primary}/>:<Text style={[styles.buttonText,primary&&styles.primaryButtonText]}>{title}</Text>}
+ </Pressable>
+}
+
 export function AccountFlow({onReady,onCode,onDemo}:{onReady:(token:string)=>Promise<void>;onCode:()=>void;onDemo:()=>void}){
- const [create,setCreate]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[verify,setVerify]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[remove,setRemove]=useState(false);
+ const [create,setCreate]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[showPassword,setShowPassword]=useState(false),[verify,setVerify]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[remove,setRemove]=useState(false),[focus,setFocus]=useState<'email'|'password'|null>(null);
  async function run(action:()=>Promise<void>){if(busy)return;setBusy(true);setMessage('');try{await action()}catch{setMessage('Não foi possível acessar sua conta. Confira os dados e tente novamente.')}finally{setBusy(false)}}
  async function submit(){await accountLogin(email,password,create);const token=await accountVerify();if(token)await onReady(token);else setVerify(true)}
- return <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content,{paddingBottom:36}]}><View style={{paddingTop:24,gap:18}}><Icon name="paw" size={38} color="#8885ee"/><Text style={s.eyebrow}>SUA CONTA PETSINA</Text><Text style={s.title}>{verify?'Confirme seu e-mail':create?'O cuidado começa com você.':'Seus companheiros, seu espaço.'}</Text><Text style={s.muted}>{verify?'Enviamos um link de confirmação. Abra seu e-mail e depois volte para continuar.':'Entre na sua conta para conectar seus pets e os estabelecimentos que cuidam deles.'}</Text><Card>{verify?<><Text verbatim style={s.body}>{email}</Text><Action title="Já confirmei meu e-mail" disabled={busy} onPress={()=>void run(async()=>{const token=await accountVerify();if(token)await onReady(token);else setMessage('Seu e-mail ainda não foi confirmado.')})}/><Action title="Usar outra conta" secondary disabled={busy} onPress={()=>void run(async()=>{await accountLogout();setVerify(false);setPassword('')})}/><Action title="Excluir esta conta" secondary disabled={busy} onPress={()=>setRemove(true)}/></>:<><TextInput style={s.input} placeholder="Seu e-mail" accessibilityLabel="Seu e-mail" autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={s.input} placeholder="Senha" accessibilityLabel="Senha" secureTextEntry autoComplete={create?'new-password':'current-password'} value={password} onChangeText={setPassword}/><Action title={busy?'Aguarde...':create?'Criar minha conta':'Entrar na minha conta'} disabled={busy||!email.trim()||(create?password.length<8:!password.length)} onPress={()=>void run(submit)}/><Action title={create?'Já tenho uma conta':'Quero criar uma conta'} secondary disabled={busy} onPress={()=>{setCreate(!create);setMessage('')}}/><Action title="Esqueci minha senha" secondary disabled={busy||!email.trim()} onPress={()=>void run(async()=>{await accountReset(email);setMessage('Se houver uma conta com esse e-mail, você receberá as instruções.')})}/></>}{!!message&&<Text accessibilityRole="alert" style={s.muted}>{message}</Text>}{remove&&<><Text style={s.body}>Excluir sua conta PetSINA? Os registros clínicos permanecem com a clínica.</Text><Action title="Confirmar exclusão da conta" disabled={busy} onPress={()=>void run(async()=>{await accountDelete();setRemove(false);setVerify(false);setPassword('')})}/><Action title="Cancelar" secondary onPress={()=>setRemove(false)}/></>}</Card><Action title="Entrar com código da clínica" secondary disabled={busy} onPress={onCode}/><Action title="Conhecer o app" secondary disabled={busy} onPress={onDemo}/><Card><LanguagePicker/></Card></View></ScrollView></KeyboardAvoidingView>
+ const valid=!busy&&!!email.trim()&&(create?password.length>=8:!!password.length);
+ return <KeyboardAvoidingView style={styles.root} behavior={Platform.OS==='ios'?'padding':undefined}>
+  <LinearGradient colors={['#eee9ff','#fbfaff','#edf8f8']} locations={[0,.58,1]} style={StyleSheet.absoluteFill}/>
+  <View pointerEvents="none" style={styles.topOrb}/><View pointerEvents="none" style={styles.bottomOrb}/>
+  <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+   <View style={styles.hero}>
+    <View style={styles.paw}><Icon name="paw" size={37} color="#8885ee"/></View>
+    <Text style={styles.eyebrow}>SUA CONTA PETSINA</Text>
+    <Text style={styles.title}>{verify?'Confirme seu e-mail':create?'O cuidado começa com você.':'Seus companheiros, seu espaço.'}</Text>
+    <Text style={styles.subtitle}>{verify?'Enviamos um link de confirmação. Abra seu e-mail e depois volte para continuar.':create?'Crie sua conta para reunir seus pets e conectar os lugares que cuidam deles.':'Entre na sua conta para conectar seus pets e os estabelecimentos que cuidam deles.'}</Text>
+   </View>
+   <View style={styles.formCard}>
+    {verify?<>
+     <View style={styles.mailBadge}><Icon name="mail-open-outline" size={27} color={colors.primary}/></View><Text verbatim style={styles.accountEmail}>{email}</Text>
+     <AccountButton title="Já confirmei meu e-mail" primary busy={busy} disabled={busy} onPress={()=>void run(async()=>{const token=await accountVerify();if(token)await onReady(token);else setMessage('Seu e-mail ainda não foi confirmado.')})}/>
+     <AccountButton title="Usar outra conta" disabled={busy} onPress={()=>void run(async()=>{await accountLogout();setVerify(false);setPassword('')})}/><AccountButton title="Excluir esta conta" disabled={busy} onPress={()=>setRemove(true)}/>
+    </>:<>
+     <View style={[styles.inputWrap,focus==='email'&&styles.inputFocused]}><Icon name="mail-outline" size={19} color={focus==='email'?colors.primary:'#9a98aa'}/><TextInput style={styles.input} placeholder="Seu e-mail" accessibilityLabel="Seu e-mail" autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} onFocus={()=>setFocus('email')} onBlur={()=>setFocus(null)}/></View>
+     <View style={[styles.inputWrap,focus==='password'&&styles.inputFocused]}><Icon name="lock-closed-outline" size={19} color={focus==='password'?colors.primary:'#9a98aa'}/><TextInput style={styles.input} placeholder="Senha" accessibilityLabel="Senha" secureTextEntry={!showPassword} autoComplete={create?'new-password':'current-password'} value={password} onChangeText={setPassword} onFocus={()=>setFocus('password')} onBlur={()=>setFocus(null)} onSubmitEditing={()=>valid&&void run(submit)}/><Pressable accessibilityRole="button" accessibilityLabel={showPassword?'Ocultar senha':'Mostrar senha'} hitSlop={10} onPress={()=>setShowPassword(value=>!value)} style={styles.eye}><Icon name={showPassword?'eye-off-outline':'eye-outline'} size={20} color="#8d8b9f"/></Pressable></View>
+     {create&&<Text style={styles.passwordHint}>Use pelo menos 8 caracteres.</Text>}
+     <AccountButton title={create?'Criar minha conta':'Entrar na minha conta'} primary busy={busy} disabled={!valid} onPress={()=>void run(submit)}/><AccountButton title={create?'Já tenho uma conta':'Quero criar uma conta'} disabled={busy} onPress={()=>{setCreate(!create);setMessage('')}}/><AccountButton title="Esqueci minha senha" disabled={busy||!email.trim()} onPress={()=>void run(async()=>{await accountReset(email);setMessage('Se houver uma conta com esse e-mail, você receberá as instruções.')})}/>
+    </>}
+    {!!message&&<View style={styles.message}><Icon name="information-circle-outline" size={19} color={colors.primary}/><Text accessibilityRole="alert" style={styles.messageText}>{message}</Text></View>}
+    {remove&&<View style={styles.removeBox}><Text style={styles.removeText}>Excluir sua conta PetSINA? Os registros clínicos permanecem com a clínica.</Text><AccountButton title="Confirmar exclusão da conta" disabled={busy} onPress={()=>void run(async()=>{await accountDelete();setRemove(false);setVerify(false);setPassword('')})}/><AccountButton title="Cancelar" onPress={()=>setRemove(false)}/></View>}
+   </View>
+   <AccountButton title="Entrar com código da clínica" disabled={busy} onPress={onCode}/><AccountButton title="Conhecer o app" disabled={busy} onPress={onDemo}/><View style={styles.languageCard}><LanguagePicker/></View>
+  </ScrollView>
+ </KeyboardAvoidingView>
 }
+
+const shadow={shadowColor:'#66549b',shadowOffset:{width:0,height:10},shadowOpacity:.11,shadowRadius:22,elevation:5};
+const styles=StyleSheet.create({
+ root:{flex:1,backgroundColor:'#eee9ff'},content:{paddingHorizontal:26,paddingTop:42,paddingBottom:48,gap:18},topOrb:{position:'absolute',width:370,height:430,borderRadius:190,backgroundColor:'#ffffff72',right:-145,top:-100,transform:[{rotate:'-8deg'}]},bottomOrb:{position:'absolute',width:340,height:340,borderRadius:170,backgroundColor:'#d7eeee88',left:-120,bottom:-155},
+ hero:{gap:14,paddingBottom:4},paw:{width:52,height:52,justifyContent:'center'},eyebrow:{fontSize:10,fontWeight:'800',letterSpacing:2.4,color:'#77758b'},title:{fontSize:31,fontWeight:'800',lineHeight:38,letterSpacing:-1.05,color:'#27273f',marginTop:8},subtitle:{fontSize:13,color:'#76758a',lineHeight:21,maxWidth:430},
+ formCard:{...shadow,gap:14,padding:20,borderRadius:26,backgroundColor:'#ffffffd9',borderWidth:1,borderColor:'#ffffff',overflow:'hidden'},inputWrap:{minHeight:54,borderRadius:15,borderWidth:1,borderColor:'#dfe3df',backgroundColor:'#ffffffd8',paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:10},inputFocused:{borderColor:'#aaa5f3',shadowColor:'#8885ee',shadowOpacity:.12,shadowRadius:8,elevation:2},input:{flex:1,minHeight:52,fontSize:15,color:colors.ink,paddingVertical:12},eye:{width:34,height:44,alignItems:'center',justifyContent:'center'},passwordHint:{fontSize:11,color:'#838196',marginTop:-7,marginLeft:4},
+ button:{...shadow,minHeight:53,borderRadius:16,alignItems:'center',justifyContent:'center',paddingHorizontal:18,paddingVertical:14,overflow:'hidden'},primaryButton:{backgroundColor:'#c4c0f8'},softButton:{backgroundColor:'#f9f7ffdd',borderWidth:1,borderColor:'#ffffff'},buttonText:{fontSize:14,fontWeight:'700',color:'#8681ee',textAlign:'center'},primaryButtonText:{color:'#fff'},
+ languageCard:{...shadow,padding:20,borderRadius:26,backgroundColor:'#ffffffd9',borderWidth:1,borderColor:'#fff'},message:{borderRadius:14,backgroundColor:'#f0edff',padding:13,flexDirection:'row',alignItems:'flex-start',gap:9},messageText:{flex:1,fontSize:12,lineHeight:18,color:'#5d5a78'},removeBox:{gap:10,paddingTop:4},removeText:{fontSize:13,lineHeight:20,color:colors.ink},mailBadge:{width:54,height:54,borderRadius:18,alignItems:'center',justifyContent:'center',alignSelf:'center',backgroundColor:'#efedff'},accountEmail:{fontSize:14,fontWeight:'700',color:colors.ink,textAlign:'center'},
+});
