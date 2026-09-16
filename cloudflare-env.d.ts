@@ -7,5 +7,9 @@ declare namespace Cloudflare {
     CF_ACCESS_AUD?: string;
     SINA_OWNER_EMAIL?: string;
     FILE_STORAGE?: string;
+    APP_SURFACE?: 'mobile' | 'crm';
+    CRM_URL?: string;
+    MOBILE_URL?: string;
+    FIREBASE_PROJECT_ID?: string;
   }
 }

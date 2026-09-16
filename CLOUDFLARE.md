@@ -2,7 +2,7 @@
 
 A publicação usa somente **Workers Free e D1**. Não depende de R2, Cloudflare Access/Zero Trust, cartão, assinatura paga nem cobrança automática por excedente. A conta deve permanecer no plano Workers Free. Ao atingir suas cotas, as operações falham até o limite reiniciar; não há upgrade automático.
 
-O mesmo endereço entrega a home, a área do tutor em /cliente, o painel em /clinica e as APIs. É um Worker dinâmico, não uma exportação estática para Pages. O build não produz .next/routes-manifest.json.
+O aplicativo do tutor e o CRM são publicados como Workers separados. O Worker `petsina` entrega o app; o Worker `petsina-crm` abre o login e o painel da empresa. Ambos usam o mesmo D1, portanto agendamentos, pets, fotos autorizadas e registros permanecem sincronizados. São Workers dinâmicos, não exportações estáticas para Pages. O build não produz .next/routes-manifest.json.
 
 ## Publicar
 
@@ -10,11 +10,11 @@ Requer Node >= 22.13. Instale a raiz com npm ci e o app com npm --prefix mobile 
 
 Crie o banco com npx wrangler d1 create petsina-db, caso ainda não exista. Copie cloudflare/production.example.json para .cloudflare/production.json e preencha a conta, o ID real do banco e o e-mail do administrador SINA. A configuração exige AUTH_MODE=staff-codes, FILE_STORAGE=d1 e nenhuma vinculação R2.
 
-Execute **npm run deploy:cloudflare**. O comando recompila o app e o painel, aplica as migrações, publica o Worker e prepara o primeiro acesso administrativo, se ainda não existir um ativo. Ele recusa as configurações fictícias de teste e o uso de R2. Credenciais e a configuração local ficam em .cloudflare, fora do Git.
+Execute **npm run deploy:cloudflare** para publicar o aplicativo e **npm run deploy:crm** para publicar o painel em outro endereço. Os comandos recompilam as interfaces, aplicam as mesmas migrações ao banco compartilhado e publicam seus respectivos Workers. A rota `/clinica` do endereço do app encaminha para o CRM. A publicação recusa configurações fictícias de teste e o uso de R2. Credenciais e a configuração local ficam em .cloudflare, fora do Git.
 
 ## Entrar e liberar a equipe
 
-O primeiro código da administração fica no arquivo local **.cloudflare/acesso-administrador.txt**. Ele vale por 30 minutos e funciona uma vez. Cole-o em Sou da clínica. Não publique esse arquivo ou código. O e-mail identifica o titular do acesso; não há verificação nem envio automático por e-mail nessa versão.
+O primeiro código da administração fica no arquivo local **.cloudflare/acesso-administrador.txt**. Ele vale por 30 minutos e funciona uma vez. Cole-o na entrada do CRM. Não publique esse arquivo ou código. O e-mail identifica o titular do acesso; não há verificação nem envio automático por e-mail nessa versão.
 
 Depois de entrar, use **Configurações → Acesso da equipe** para gerar códigos para profissionais ativos. Entregue cada código ao profissional correto por um canal privado. As sessões duram 7 dias e ficam em cookie HttpOnly, Secure e SameSite=Lax em produção. O servidor guarda apenas hashes dos códigos e tokens.
 
