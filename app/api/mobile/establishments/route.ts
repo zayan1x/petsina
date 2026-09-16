@@ -10,8 +10,10 @@ export async function GET(request:Request){
    json_extract(payload,'$.settings[0].address') AS address,
    json_extract(payload,'$.settings[0].phone') AS phone
    FROM tenants WHERE status='Ativa' AND json_extract(payload,'$.settings[0].mobileDirectory')=1
-   AND instr(lower(json_extract(payload,'$.settings[0].name')),lower(?))>0
-   ORDER BY name LIMIT 12`).bind(q).all();
+   AND (instr(lower(json_extract(payload,'$.settings[0].name')),lower(?))>0
+    OR instr(lower(json_extract(payload,'$.settings[0].subtitle')),lower(?))>0
+    OR instr(lower(json_extract(payload,'$.settings[0].address')),lower(?))>0)
+   ORDER BY name LIMIT 12`).bind(q,q,q).all();
   return Response.json({establishments:result.results.map((r:any)=>({id:r.id,name:r.name||'',subtitle:r.subtitle||'',address:r.address||'',phone:r.phone||''}))},{headers:{'Cache-Control':'no-store'}});
  }catch(e){return Response.json({error:'Não foi possível buscar estabelecimentos.'},{status:e instanceof AppError?e.status:503,headers:{'Cache-Control':'no-store'}})}
 }

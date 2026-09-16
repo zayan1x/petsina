@@ -35,6 +35,7 @@ try{
  const settings=(await snapshot(a)).data.settings[0];
  await save(a,'settings',{...settings,name:'Visible Test Vet',mobileDirectory:true});
  const directory=await req('/api/mobile/establishments?q=visible');assert.equal(directory.status,200);assert.equal(directory.data.establishments.length,1);assert.equal(directory.data.establishments[0].id,a);
+ assert.equal((await req('/api/mobile/establishments?q=Palmeiras')).data.establishments[0].id,a);
  assert.deepEqual(Object.keys(directory.data.establishments[0]).sort(),['address','id','name','phone','subtitle']);
  assert.deepEqual((await req('/api/mobile/establishments?q=%25')).data.establishments,[]);
  await db.prepare("UPDATE tenants SET status='Pausada' WHERE id=?").bind(a).run();assert.deepEqual((await req('/api/mobile/establishments?q=visible')).data.establishments,[]);

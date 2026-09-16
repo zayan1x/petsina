@@ -34,6 +34,17 @@ Excluir sua conta PetSINA? Os registros clínicos permanecem com a clínica.|Del
 Confirmar exclusão da conta|Confirm account deletion|Confirmar eliminación de la cuenta
 Entrar com código da clínica|Enter with a clinic code|Entrar con código de la clínica
 Conhecer o app|Explore the app|Conocer la app
+Buscar clínica ou pet shop|Find a clinic or pet shop|Buscar clínica o pet shop
+Encontre por nome, bairro ou cidade e agende|Find by name, neighborhood, or city and book|Encuentra por nombre, barrio o ciudad y agenda
+Buscar atendimento|Find care|Buscar atención
+Encontre o próximo cuidado.|Find the next care appointment.|Encuentra el próximo cuidado.
+Busque por nome, bairro ou cidade. Mostramos clínicas e pet shops que aceitam solicitações pelo PetSINA.|Search by name, neighborhood, or city. We show clinics and pet shops that accept requests through PetSINA.|Busca por nombre, barrio o ciudad. Mostramos clínicas y pet shops que aceptan solicitudes por PetSINA.
+Onde você quer cuidar?|Where would you like care?|¿Dónde quieres recibir atención?
+Nome, bairro ou cidade|Name, neighborhood, or city|Nombre, barrio o ciudad
+Este estabelecimento já está conectado. Continue para escolher pet, serviço, profissional, dia e horário.|This establishment is already connected. Continue to choose your pet, service, professional, date, and time.|Este establecimiento ya está conectado. Continúa para elegir mascota, servicio, profesional, día y horario.
+A recepção confirma seu cadastro e vincula seus pets antes da primeira reserva pelo aplicativo.|Reception confirms your registration and links your pets before the first booking in the app.|La recepción confirma tu registro y vincula tus mascotas antes de la primera reserva en la app.
+Ver horários disponíveis|View available times|Ver horarios disponibles
+Falar com a recepção|Contact reception|Hablar con recepción
 Notificações e diagnóstico|Notifications and diagnostics|Notificaciones y diagnóstico
 Receba avisos dos seus cuidados neste celular.|Receive care updates on this phone.|Recibe avisos de tus cuidados en este teléfono.
 Ativar notificações|Enable notifications|Activar notificaciones
