@@ -1,0 +1,15 @@
+'use client';
+import {getApps,initializeApp} from 'firebase/app';
+import {browserLocalPersistence,getAuth,GoogleAuthProvider,initializeAuth,sendPasswordResetEmail,signInWithEmailAndPassword,signInWithPopup} from 'firebase/auth';
+
+const config={apiKey:process.env.EXPO_PUBLIC_FIREBASE_API_KEY,authDomain:process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,projectId:process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,appId:process.env.EXPO_PUBLIC_FIREBASE_APP_ID};
+export const staffFirebaseEnabled=Object.values(config).every(Boolean);
+function auth(){
+ if(!staffFirebaseEnabled)throw new Error('O login por conta ainda não está disponível.');
+ const existing=getApps()[0];
+ if(existing)return getAuth(existing);
+ return initializeAuth(initializeApp(config),{persistence:browserLocalPersistence});
+}
+export async function staffEmailLogin(email:string,password:string){const result=await signInWithEmailAndPassword(auth(),email.trim(),password);return result.user.getIdToken(true)}
+export async function staffGoogleLogin(){const result=await signInWithPopup(auth(),new GoogleAuthProvider());return result.user.getIdToken(true)}
+export async function staffPasswordReset(email:string){if(!email.trim())throw new Error('Informe seu e-mail primeiro.');await sendPasswordResetEmail(auth(),email.trim())}

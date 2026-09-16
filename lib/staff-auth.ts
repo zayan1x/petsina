@@ -1,5 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {newToken,tokenHash,validToken,cookieToken} from './opaque-token';
+import {verifyFirebaseToken} from './firebase-token';
 export const staffCookie='__Host-petsina_staff';
 const localCookie='petsina_staff_local',sessionSeconds=7*24*60*60;
 export class StaffAuthError extends Error{constructor(message:string,public status=400){super(message)}}
@@ -28,6 +29,23 @@ export async function redeemStaffCode(code:unknown){
  const result=await db().prepare("UPDATE staff_access SET token_hash=?,kind='session',expires_at=? WHERE token_hash=? AND kind='invite' AND expires_at>? RETURNING id")
  .bind(await tokenHash(token),now+sessionSeconds*1000,await tokenHash(code),now).first();
  if(!result)throw new StaffAuthError('Código inválido, expirado ou já utilizado.',401);
+ return token;
+}
+export async function firebaseStaffSession(idToken:unknown){
+ if(typeof idToken!=='string')throw new StaffAuthError('Entre com sua conta novamente.',401);
+ const identity=await verifyFirebaseToken(idToken,env.FIREBASE_PROJECT_ID||'');
+ if(!identity)throw new StaffAuthError('Confirme seu e-mail antes de entrar no painel.',401);
+ const email=identity.email.toLowerCase(),owner=env.SINA_OWNER_EMAIL?.trim().toLowerCase();
+ let scope='';
+ if(email===owner)scope='platform';
+ else{
+  const member=await db().prepare(`SELECT m.tenant_id FROM memberships m JOIN tenants t ON t.id=m.tenant_id WHERE lower(m.email)=? AND t.status='Ativa' ORDER BY m.rowid LIMIT 1`).bind(email).first<{tenant_id:string}>();
+  if(!member)throw new StaffAuthError('Este e-mail ainda não foi cadastrado na equipe de uma clínica.',403);
+  scope=member.tenant_id;
+ }
+ const token=newToken(),now=Date.now();
+ await db().prepare("INSERT INTO staff_access(id,user_id,email,scope,token_hash,kind,created_by,created_at,expires_at) VALUES (?,?,?,?,?,'session','firebase',?,?)")
+  .bind(crypto.randomUUID(),'firebase:'+identity.uid,email,scope,await tokenHash(token),now,now+sessionSeconds*1000).run();
  return token;
 }
 export async function logoutStaff(token:string){if(validToken(token))await db().prepare("DELETE FROM staff_access WHERE token_hash=? AND kind='session'").bind(await tokenHash(token)).run();}

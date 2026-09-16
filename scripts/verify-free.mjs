@@ -31,6 +31,11 @@ try{
  await save(a,'team',{id:'test-shared',name:'Shared Admin',role:'Administrador',email:'shared@example.com',active:true});
  let current=await snapshot(a);const company=await req('/api/clinic',{tenantId:a,revision:current.revision,action:'company',kind:'companies',record:{name:'Isolated B'}},owner);assert.equal(company.status,200);const b=company.data.createdTenant;
  await save(b,'team',{id:'test-shared',name:'Shared Admin',role:'Administrador',email:'shared@example.com',active:true});
+ const firebaseStaff=async(email,verified=true)=>{const token=await firebaseToken('staff-'+email,{email,email_verified:verified});const result=await req('/api/staff/auth',{idToken:token});return {...result,cookie:result.response.headers.get('set-cookie')?.split(';')[0]||''}};
+ const firebaseOwner=await firebaseStaff('owner@example.com');assert.equal(firebaseOwner.status,200,JSON.stringify(firebaseOwner.data));assert.equal((await req('/api/clinic',null,firebaseOwner.cookie)).data.user.isSina,true);
+ const firebaseMember=await firebaseStaff('shared@example.com');assert.equal(firebaseMember.status,200,JSON.stringify(firebaseMember.data));assert.equal((await req('/api/clinic',null,firebaseMember.cookie)).data.tenantId,a);
+ assert.equal((await firebaseStaff('unknown@example.com')).status,403);assert.equal((await firebaseStaff('owner@example.com',false)).status,401);
+ console.log('PASS Firebase staff login requires a verified authorized team email and creates a scoped session.');
  assert.deepEqual((await req('/api/mobile/establishments?q=Visible')).data.establishments,[]);
  const settings=(await snapshot(a)).data.settings[0];
  await save(a,'settings',{...settings,name:'Visible Test Vet',mobileDirectory:true});

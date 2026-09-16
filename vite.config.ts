@@ -1,5 +1,5 @@
 import vinext from "vinext";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { sites } from "./build/sites-vite-plugin";
@@ -37,7 +37,8 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async () => {
+export default defineConfig(async ({mode}) => {
+  const publicEnv=loadEnv(mode,'./mobile','EXPO_PUBLIC_');
   // Use Miniflare's local Request.cf placeholder unless fetching is requested.
   process.env.CLOUDFLARE_CF_FETCH_ENABLED ??= "false";
   process.env.WRANGLER_SEND_METRICS ??= "false";
@@ -53,7 +54,13 @@ export default defineConfig(async () => {
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
   return {
-    define:{'process.env.PETSINA_DEPLOY_TARGET':JSON.stringify(standalone?'cloudflare':'sites')},
+    define:{
+      'process.env.PETSINA_DEPLOY_TARGET':JSON.stringify(standalone?'cloudflare':'sites'),
+      'process.env.EXPO_PUBLIC_FIREBASE_API_KEY':JSON.stringify(publicEnv.EXPO_PUBLIC_FIREBASE_API_KEY||''),
+      'process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN':JSON.stringify(publicEnv.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN||''),
+      'process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID':JSON.stringify(publicEnv.EXPO_PUBLIC_FIREBASE_PROJECT_ID||''),
+      'process.env.EXPO_PUBLIC_FIREBASE_APP_ID':JSON.stringify(publicEnv.EXPO_PUBLIC_FIREBASE_APP_ID||''),
+    },
     server: {
       ...(managedLinux ? { host: "0.0.0.0", allowedHosts: ["terminal.local"] } : {}),
       ...(isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : {}),
