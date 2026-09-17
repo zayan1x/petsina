@@ -1,6 +1,6 @@
 'use client';
 import {getApps,initializeApp} from 'firebase/app';
-import {browserLocalPersistence,getAuth,GoogleAuthProvider,initializeAuth,sendPasswordResetEmail,signInWithEmailAndPassword,signInWithPopup} from 'firebase/auth';
+import {browserLocalPersistence,createUserWithEmailAndPassword,getAuth,GoogleAuthProvider,initializeAuth,sendEmailVerification,sendPasswordResetEmail,signInWithEmailAndPassword,signInWithPopup} from 'firebase/auth';
 
 const config={apiKey:process.env.EXPO_PUBLIC_FIREBASE_API_KEY,authDomain:process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,projectId:process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,appId:process.env.EXPO_PUBLIC_FIREBASE_APP_ID};
 export const staffFirebaseEnabled=Object.values(config).every(Boolean);
@@ -11,5 +11,15 @@ function auth(){
  return initializeAuth(initializeApp(config),{persistence:browserLocalPersistence});
 }
 export async function staffEmailLogin(email:string,password:string){const result=await signInWithEmailAndPassword(auth(),email.trim(),password);return result.user.getIdToken(true)}
+export async function staffEmailCreate(email:string,password:string){
+ const a=auth();let result;
+ try{result=await createUserWithEmailAndPassword(a,email.trim(),password)}catch(error:any){
+  if(error?.code!=='auth/email-already-in-use')throw error;
+  result=await signInWithEmailAndPassword(a,email.trim(),password);
+ }
+ await result.user.reload();
+ if(!result.user.emailVerified){await sendEmailVerification(result.user);return {needsVerification:true as const}}
+ return {needsVerification:false as const,token:await result.user.getIdToken(true)};
+}
 export async function staffGoogleLogin(){const result=await signInWithPopup(auth(),new GoogleAuthProvider());return result.user.getIdToken(true)}
 export async function staffPasswordReset(email:string){if(!email.trim())throw new Error('Informe seu e-mail primeiro.');await sendPasswordResetEmail(auth(),email.trim())}

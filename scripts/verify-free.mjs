@@ -34,8 +34,9 @@ try{
  const firebaseStaff=async(email,verified=true)=>{const token=await firebaseToken('staff-'+email,{email,email_verified:verified});const result=await req('/api/staff/auth',{idToken:token});return {...result,cookie:result.response.headers.get('set-cookie')?.split(';')[0]||''}};
  const firebaseOwner=await firebaseStaff('owner@example.com');assert.equal(firebaseOwner.status,200,JSON.stringify(firebaseOwner.data));assert.equal((await req('/api/clinic',null,firebaseOwner.cookie)).data.user.isSina,true);
  const firebaseMember=await firebaseStaff('shared@example.com');assert.equal(firebaseMember.status,200,JSON.stringify(firebaseMember.data));assert.equal((await req('/api/clinic',null,firebaseMember.cookie)).data.tenantId,a);
+ const clinicToken=await firebaseToken('new-clinic',{email:'new-clinic@example.com'}),registered=await req('/api/staff/auth',{idToken:clinicToken,register:true,companyName:'Clínica Nova'});assert.equal(registered.status,200,JSON.stringify(registered.data));const registeredCookie=registered.response.headers.get('set-cookie')?.split(';')[0]||'',registeredClinic=await req('/api/clinic',null,registeredCookie);assert.equal(registeredClinic.status,200,JSON.stringify(registeredClinic.data));assert.equal(registeredClinic.data.data.settings[0].name,'Clínica Nova');assert.equal(registeredClinic.data.data.units[0].name,'Unidade principal');assert.equal(registeredClinic.data.data.pets.length,0);
  assert.equal((await firebaseStaff('unknown@example.com')).status,403);assert.equal((await firebaseStaff('owner@example.com',false)).status,401);
- console.log('PASS Firebase staff login requires a verified authorized team email and creates a scoped session.');
+ console.log('PASS Firebase staff login and self-service clinic registration create verified scoped sessions.');
  assert.deepEqual((await req('/api/mobile/establishments?q=Visible')).data.establishments,[]);
  const settings=(await snapshot(a)).data.settings[0];
  await save(a,'settings',{...settings,name:'Visible Test Vet',mobileDirectory:true});

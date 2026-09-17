@@ -1,6 +1,7 @@
 import {env} from 'cloudflare:workers';
 import {newToken,tokenHash,validToken,cookieToken} from './opaque-token';
 import {verifyFirebaseToken} from './firebase-token';
+import {seedData} from './vet-data';
 export const staffCookie='__Host-petsina_staff';
 const localCookie='petsina_staff_local',sessionSeconds=7*24*60*60;
 export class StaffAuthError extends Error{constructor(message:string,public status=400){super(message)}}
@@ -31,7 +32,7 @@ export async function redeemStaffCode(code:unknown){
  if(!result)throw new StaffAuthError('Código inválido, expirado ou já utilizado.',401);
  return token;
 }
-export async function firebaseStaffSession(idToken:unknown){
+export async function firebaseStaffSession(idToken:unknown,registration?:{companyName?:unknown}){
  if(typeof idToken!=='string')throw new StaffAuthError('Entre com sua conta novamente.',401);
  const identity=await verifyFirebaseToken(idToken,env.FIREBASE_PROJECT_ID||'');
  if(!identity)throw new StaffAuthError('Confirme seu e-mail antes de entrar no painel.',401);
@@ -39,7 +40,21 @@ export async function firebaseStaffSession(idToken:unknown){
  let scope='';
  if(email===owner)scope='platform';
  else{
-  const member=await db().prepare(`SELECT m.tenant_id FROM memberships m JOIN tenants t ON t.id=m.tenant_id WHERE lower(m.email)=? AND t.status='Ativa' ORDER BY m.rowid LIMIT 1`).bind(email).first<{tenant_id:string}>();
+  let member=await db().prepare(`SELECT m.tenant_id FROM memberships m JOIN tenants t ON t.id=m.tenant_id WHERE lower(m.email)=? AND t.status='Ativa' ORDER BY m.rowid LIMIT 1`).bind(email).first<{tenant_id:string}>();
+  if(!member&&registration){
+   const companyName=typeof registration.companyName==='string'?registration.companyName.trim():'';
+   if(companyName.length<2||companyName.length>80)throw new StaffAuthError('Informe o nome da clínica ou pet shop.',400);
+   const tenantId='clinic:'+identity.uid,data=seedData();
+   for(const key of Object.keys(data))if(!['settings','plans','units'].includes(key))data[key]=[];
+   data.settings[0]={...data.settings[0],name:companyName,email,address:'',phone:'',mobileDirectory:false};
+   data.units=[{id:'u1',name:'Unidade principal',address:'',active:true}];
+   data.team=[{id:'owner',name:email.split('@')[0],role:'Administrador',email,active:true}];
+   await db().batch([
+    db().prepare("INSERT OR IGNORE INTO tenants(id,owner_id,name,payload,revision,status) VALUES (?,?,?,?,1,'Ativa')").bind(tenantId,'firebase:'+identity.uid,companyName,JSON.stringify(data)),
+    db().prepare("INSERT OR IGNORE INTO memberships(id,tenant_id,email,role,tutor_id) VALUES (?,?,?,'Administrador',NULL)").bind(tenantId+':owner',tenantId,email),
+   ]);
+   member={tenant_id:tenantId};
+  }
   if(!member)throw new StaffAuthError('Este e-mail ainda não foi cadastrado na equipe de uma clínica.',403);
   scope=member.tenant_id;
  }
