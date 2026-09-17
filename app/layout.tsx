@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./entry.css";
+import "./staff-login.css";
 
 export const metadata: Metadata = {
   title: "PetSINA | Clientes e clínicas · SINA",
