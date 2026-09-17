@@ -18,7 +18,11 @@ export async function staffEmailCreate(email:string,password:string){
   result=await signInWithEmailAndPassword(a,email.trim(),password);
  }
  await result.user.reload();
- if(!result.user.emailVerified){await sendEmailVerification(result.user);return {needsVerification:true as const}}
+ if(!result.user.emailVerified){
+  const response=await fetch('/api/staff/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await result.user.getIdToken(true),type:'verify'})});
+  if(!response.ok)await sendEmailVerification(result.user);
+  return {needsVerification:true as const};
+ }
  return {needsVerification:false as const,token:await result.user.getIdToken(true)};
 }
 export async function staffGoogleLogin(){const result=await signInWithPopup(auth(),new GoogleAuthProvider());return result.user.getIdToken(true)}

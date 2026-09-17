@@ -23,7 +23,7 @@ if(built.account_id!==source.account_id||built.d1_databases?.[0]?.database_id!==
  throw new Error('O CRM não está ligado ao mesmo banco de produção do aplicativo.');
 }
 built.name=crmName;
-built.vars={...built.vars,APP_SURFACE:'crm',MOBILE_URL:mobileUrl};
+built.vars={...built.vars,APP_SURFACE:'crm',MOBILE_URL:mobileUrl,RESEND_FROM_EMAIL:'admin@plataformagoenem.com.br'};
 writeFileSync(crmPath,JSON.stringify(built,null,2));
 
 const wrangler=['--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js'];

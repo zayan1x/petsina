@@ -11,5 +11,9 @@ declare namespace Cloudflare {
     CRM_URL?: string;
     MOBILE_URL?: string;
     FIREBASE_PROJECT_ID?: string;
+    FIREBASE_CLIENT_EMAIL?: string;
+    FIREBASE_PRIVATE_KEY?: string;
+    RESEND_API_KEY?: string;
+    RESEND_FROM_EMAIL?: string;
   }
 }
