@@ -1,7 +1,7 @@
 import {LanguageProvider,useLanguage} from './src/i18n';
 import {LocalizedPressable as Pressable,LocalizedText as Text} from './src/i18n';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,AppState,BackHandler,KeyboardAvoidingView,Linking,Modal,Platform,RefreshControl,ScrollView,View} from 'react-native';
+import {ActivityIndicator,Animated,AppState,BackHandler,Easing,KeyboardAvoidingView,Linking,Modal,Platform,RefreshControl,ScrollView,View} from 'react-native';
 import {SafeAreaProvider,SafeAreaView,useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BlurView,BlurTargetView} from 'expo-blur';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -22,6 +22,11 @@ import {EstablishmentDirectory} from './src/establishments';
 import {firebaseEnabled,accountToken,accountLogout,accountDelete,disablePush,watchPush,storedPushToken} from './src/firebase';
 
 export default function App(){return <SafeAreaProvider><LanguageProvider><PetSina/></LanguageProvider></SafeAreaProvider>}
+function TabFade({children}:{children:React.ReactNode}){
+ const opacity=useRef(new Animated.Value(.72)).current;
+ useEffect(()=>{const animation=Animated.timing(opacity,{toValue:1,duration:210,easing:Easing.out(Easing.quad),useNativeDriver:Platform.OS!=='web'});animation.start();return()=>animation.stop()},[opacity]);
+ return <Animated.View style={{opacity}}>{children}</Animated.View>;
+}
 function PetSina(){
  const {locale}=useLanguage();
  const [codeOnly,setCodeOnly]=useState(false),[pendingAccount,setPendingAccount]=useState<string|null>(null);
@@ -58,7 +63,7 @@ function PetSina(){
  {boot?<View style={[s.content,{flex:1,justifyContent:'center',alignItems:'center'}]}><ActivityIndicator color={brand}/><Text style={s.muted}>Abrindo o PetSINA...</Text></View>:!data?!token&&!started?<Onboarding onStart={()=>setStarted(true)}/>:!token&&firebaseEnabled&&!codeOnly&&!pendingAccount?<AccountFlow onReady={enterAccount} onCode={()=>setCodeOnly(true)} onDemo={enterDemo}/>:!token?<SetupFlow busy={loading} onConnect={login} onDemo={enterDemo}/>:<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:Math.max(insets.bottom,32)}}><View style={s.content}><Card><Text style={s.cardTitle}>Vamos reconectar</Text><Text style={s.muted}>{error||'Não foi possível atualizar os dados da sua clínica.'}</Text><Action title={loading?'Conectando...':'Tentar novamente'} disabled={loading} onPress={()=>void refresh()}/><Action title="Entrar com outro código" secondary onPress={()=>void reset()}/></Card></View></ScrollView>:<>
  <BlurTargetView ref={blurTarget} style={s.screen}><AppBackdrop tone={tab}/><View style={s.header}><View style={[s.row,{flex:1}]}><View style={{backgroundColor:brand,width:38,height:38,borderRadius:13,alignItems:'center',justifyContent:'center'}}><Icon name="paw" color="#fff" size={22}/></View><View style={s.grow}><Text verbatim style={s.brand}>PetSINA</Text><Text style={[s.eyebrow,{fontSize:8,letterSpacing:1.5}]}>MEU ESPAÇO · MEUS COMPANHEIROS</Text></View></View><RoundButton name="person-outline" label="Meu perfil" onPress={()=>go('profile')}/></View>
  {demo&&<View style={s.demoBar}><Text style={s.demoText}>DEMONSTRAÇÃO · Dados fictícios para conhecer o app</Text></View>}
- <ScrollView key={tab} contentContainerStyle={[s.content,{paddingBottom:140+insets.bottom}]} refreshControl={<RefreshControl refreshing={loading} onRefresh={()=>void refresh()} tintColor={brand}/>}><Screen {...props!}/>{tab==='profile'&&<FirebaseSettings token={token} demo={demo} onDelete={deleteAccount}/>}</ScrollView></BlurTargetView>
+ <ScrollView key={tab} contentContainerStyle={[s.content,{paddingBottom:140+insets.bottom}]} refreshControl={<RefreshControl refreshing={loading} onRefresh={()=>void refresh()} tintColor={brand}/>}><TabFade><Screen {...props!}/>{tab==='profile'&&<FirebaseSettings token={token} demo={demo} onDelete={deleteAccount}/>}</TabFade></ScrollView></BlurTargetView>
  <View style={[s.tabs,{paddingBottom:Math.max(insets.bottom,10)}]}><View pointerEvents="none" style={{position:'absolute',inset:0,borderRadius:28,overflow:'hidden'}}><BlurView blurTarget={blurTarget} intensity={48} tint="light" blurMethod="dimezisBlurViewSdk31Plus" style={{position:'absolute',inset:0}}/><LinearGradient colors={['#ffffff85','#eee8ff38','#ffffff28']} start={{x:0,y:0}} end={{x:1,y:1}} style={{position:'absolute',inset:0}}/></View>{([{id:'home',label:'Início',icon:'home-outline'},{id:'pets',label:'Pets',icon:'paw-outline'},{id:'agenda',label:'Agenda',icon:'calendar-outline'},{id:'health',label:'Saúde',icon:'heart-outline'},{id:'profile',label:'Perfil',icon:'person-outline'}] as {id:Tab;label:string;icon:IconName}[]).map(t=><Pressable key={t.id} accessibilityRole="tab" accessibilityState={{selected:tab===t.id}} onPress={()=>go(t.id)} style={({pressed})=>[s.tab,{opacity:pressed?.7:1,transform:[{scale:pressed?.94:1}]}]}>{tab===t.id&&<View style={[s.activeTab,{backgroundColor:brand}]}/>}<Icon name={t.icon} size={22} color={tab===t.id?brand:'#64677c'}/><Text style={[s.tabText,{color:tab===t.id?brand:'#64677c'}]}>{t.label}</Text></Pressable>)}</View></>}
  {snack}
  <Modal visible={!!sheet&&!!data} animationType="slide" onRequestClose={()=>setSheet(null)} presentationStyle="pageSheet"><SafeAreaView style={s.modal}><AppBackdrop tone={sheet?.kind==='pet'?'health':'agenda'}/><View style={s.modalHeader}><Text style={s.cardTitle}>{sheet?.kind==='book'?'Agendar um cuidado':sheet?.kind==='directory'?'Buscar atendimento':sheet?.kind==='addPet'?'Adicionar pet':sheet?.kind==='pet'?sheet.pet.name:sheet?.kind==='document'?'Documento':sheet?.kind==='exit'?'Seu acesso':'Privacidade'}</Text><RoundButton name="close" label="Fechar" onPress={()=>setSheet(null)}/></View><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={s.screen}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
