@@ -1,9 +1,10 @@
 'use client';
-import {useState,type FormEvent} from 'react';
+import {useEffect,useState,type FormEvent} from 'react';
 import {ArrowRight,Building2,Eye,EyeOff,KeyRound,LockKeyhole,Mail,PawPrint} from 'lucide-react';
-import {staffEmailCreate,staffEmailLogin,staffFirebaseEnabled,staffGoogleLogin,staffPasswordReset} from './staff-firebase';
+import {staffEmailCreate,staffEmailLogin,staffFirebaseEnabled,staffGoogleLogin,staffGoogleResult,staffPasswordReset} from './staff-firebase';
 
 type LoginMethod='account'|'code';
+const googleIntentKey='petsina.crm.google-intent';
 
 function GoogleMark(){
  return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.91h5.38a4.6 4.6 0 0 1-2 3.02v2.54h3.24c1.9-1.75 2.98-4.33 2.98-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.42l-3.24-2.51c-.9.6-2.05.96-3.39.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.39 13.9A6.02 6.02 0 0 1 6.08 12c0-.66.11-1.3.31-1.9V7.5H3.04A10 10 0 0 0 2 12c0 1.61.38 3.14 1.04 4.5l3.35-2.6Z"/><path fill="#EA4335" d="M12 5.97c1.47 0 2.79.51 3.83 1.5l2.87-2.88A9.64 9.64 0 0 0 12 2a10 10 0 0 0-8.96 5.5l3.35 2.6C7.18 7.73 9.39 5.97 12 5.97Z"/></svg>;
@@ -20,6 +21,7 @@ export default function StaffLogin(){
  const [pending,setPending]=useState(false);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
+ useEffect(()=>{const intent=sessionStorage.getItem(googleIntentKey);if(!intent)return;sessionStorage.removeItem(googleIntentKey);let active=true;setPending(true);void staffGoogleResult().then(async token=>{if(!active)return;if(!token)throw new Error('O Google não concluiu o acesso. Tente novamente.');const saved=JSON.parse(intent) as {register:boolean;companyName:string};const response=await fetch('/api/staff/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token,register:saved.register,companyName:saved.companyName})});const result=await response.json() as {error?:string};if(!response.ok)throw new Error(result.error||'Não foi possível entrar.');window.location.replace('/clinica')}).catch(e=>{if(active){setError(e instanceof Error?e.message:'Não foi possível entrar com Google.');setPending(false)}});return()=>{active=false}},[]);
 
  async function finish(idToken?:string,register=false){
   const response=await fetch('/api/staff/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(idToken?{idToken,register,companyName}:{code:code.trim()})});
@@ -61,7 +63,8 @@ export default function StaffLogin(){
      <div className="staff-provider-row">
       <button className="staff-provider" disabled={pending} onClick={()=>void action(async()=>{
        if(creating&&companyName.trim().length<2)throw new Error('Informe o nome da clínica antes de continuar com o Google.');
-       await finish(await staffGoogleLogin(),creating);
+       sessionStorage.setItem(googleIntentKey,JSON.stringify({register:creating,companyName:companyName.trim()}));
+       try{await staffGoogleLogin()}catch(e){sessionStorage.removeItem(googleIntentKey);throw e}
       })}><GoogleMark/><span>{creating?'Criar com Google':'Google'}</span></button>
       {!creating&&<button className={`staff-provider ${method==='code'?'active':''}`} disabled={pending} onClick={()=>chooseMethod(method==='code'?'account':'code')}><KeyRound size={18}/><span>Código de acesso</span></button>}
      </div>
