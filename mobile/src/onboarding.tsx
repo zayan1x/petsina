@@ -19,7 +19,7 @@ export function Onboarding({onStart}:{onStart:()=>void}){
  return <View style={o.root}>
   <Animated.Image source={slide.image} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity}]}/>
   <LinearGradient colors={['rgba(3,15,12,.16)','rgba(3,15,12,.03)','rgba(3,15,12,.90)']} locations={[0,.42,1]} style={StyleSheet.absoluteFill}/>
-  <View style={o.brandRow}><View style={o.brandMark}><Icon name="paw" color="#555185" size={19}/></View><Text style={o.brand}>PetSINA</Text><Text style={o.by}>por SINA</Text></View>
+  <View style={o.brandRow}><View style={o.brandMark}><Icon name="paw" color="#555185" size={19}/></View>{!previewingIphone&&<><Text style={o.brand}>PetSINA</Text><Text style={o.by}>por SINA</Text></>}</View>
   <View style={[o.content,previewingIphone&&o.contentIphonePreview]}>
    <View style={o.dots}>{slides.map((_,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={`Ver tela ${i+1}`} onPress={()=>show(i)} hitSlop={12} style={[o.dot,i===index&&o.dotActive]}/>)}</View>
    <Animated.View style={{opacity}}><Text style={o.eyebrow}>{slide.eyebrow}</Text><Text style={o.title}>{slide.title}</Text><Text style={o.body}>{slide.body}</Text></Animated.View>
