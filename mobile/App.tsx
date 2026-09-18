@@ -25,7 +25,7 @@ export default function App(){return <SafeAreaProvider><LanguageProvider><PetSin
 function TabFade({children}:{children:React.ReactNode}){
  const opacity=useRef(new Animated.Value(.72)).current;
  useEffect(()=>{const animation=Animated.timing(opacity,{toValue:1,duration:210,easing:Easing.out(Easing.quad),useNativeDriver:Platform.OS!=='web'});animation.start();return()=>animation.stop()},[opacity]);
- return <Animated.View style={{opacity}}>{children}</Animated.View>;
+ return <Animated.View style={{opacity,gap:16}}>{children}</Animated.View>;
 }
 function PetSina(){
  const {locale}=useLanguage();
