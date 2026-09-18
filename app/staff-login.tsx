@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {ArrowLeft,ArrowRight,Building2,Eye,EyeOff,KeyRound,LockKeyhole,Mail,PawPrint} from 'lucide-react';
+import {ArrowRight,Building2,Eye,EyeOff,KeyRound,LockKeyhole,Mail,PawPrint} from 'lucide-react';
 import {staffEmailCreate,staffEmailLogin,staffFirebaseEnabled,staffGoogleLogin,staffPasswordReset} from './staff-firebase';
 
 type LoginMethod='account'|'code';
@@ -82,8 +82,8 @@ export default function StaffLogin(){
     {error&&<p className="staff-auth-message error" role="alert">{error}</p>}
     {notice&&<p className="staff-auth-message success" role="status">{notice}</p>}
     <div className="staff-auth-switch"><span>{creating?'Já administra uma clínica?':'Sua clínica ainda não está no PetSINA?'}</span><button onClick={()=>changeMode(creating?'login':'create')}>{creating?'Entrar na minha conta':'Criar conta da clínica'}</button></div>
+    <p className="staff-session-note">Seu acesso fica salvo com segurança por 7 dias.</p>
    </div>
-   <footer className="staff-auth-footer"><span>Seu acesso fica salvo com segurança por 7 dias.</span><a href={process.env.PETSINA_DEPLOY_TARGET==='cloudflare'?'https://petsina.josuefreire922.workers.dev':'/'}><ArrowLeft size={15}/>Voltar ao aplicativo</a></footer>
   </section>
  </main>;
 }

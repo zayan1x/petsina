@@ -47,11 +47,9 @@
 .staff-auth-switch{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:23px;font-size:12px;color:#aeb9b5}
 .staff-auth-switch button{border:0;background:transparent;color:#bff69d;font-weight:700;padding:5px}
 .staff-auth-switch button:hover{color:#e2ffc9;text-decoration:underline;text-underline-offset:4px}
-.staff-auth-footer{width:100%;display:flex;justify-content:space-between;align-items:center;gap:18px;color:#899690;font-size:11px;padding-top:22px}
-.staff-auth-footer a{color:#bec8c4;display:flex;align-items:center;gap:7px}
-.staff-auth-footer a:hover{color:#fff}
+.staff-session-note{color:#73817b;font-size:10px;margin-top:9px}
 .staff-login-page button:focus-visible,.staff-login-page a:focus-visible{outline:2px solid #a8ebd3;outline-offset:4px}
 .staff-login-page input:-webkit-autofill,.staff-login-page input:-webkit-autofill:hover,.staff-login-page input:-webkit-autofill:focus{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 40px #101513 inset;transition:background-color 5000s ease-in-out 0s}
-@media(max-width:620px){.staff-login-page{padding:22px 18px;align-items:start}.staff-auth-shell{min-height:calc(100dvh - 44px)}.staff-auth-content{padding:54px 0 30px}.staff-auth-content h1{font-size:42px;letter-spacing:-1.9px}.staff-auth-lead{font-size:13px}.staff-provider-row{flex-direction:column}.staff-provider{width:100%}.staff-auth-footer{justify-content:center;flex-direction:column-reverse;padding-bottom:4px}.staff-auth-footer>span{display:none}}
+@media(max-width:620px){.staff-login-page{padding:22px 18px;align-items:start}.staff-auth-shell{min-height:calc(100dvh - 44px)}.staff-auth-content{padding:54px 0 30px}.staff-auth-content h1{font-size:42px;letter-spacing:-1.9px}.staff-auth-lead{font-size:13px}.staff-provider-row{flex-direction:column}.staff-provider{width:100%}}
 @media(max-height:760px) and (min-width:621px){.staff-login-page{padding-top:22px;padding-bottom:22px}.staff-auth-shell{min-height:calc(100dvh - 44px)}.staff-auth-content{padding:28px 0 20px}.staff-auth-content h1{font-size:48px}.staff-auth-lead{margin:12px auto 20px}.staff-provider-row{margin-bottom:18px}.staff-glass-field,.staff-primary-action{height:49px}.staff-auth-switch{margin-top:14px}.staff-auth-footer{padding-top:10px}}
 @media(prefers-reduced-motion:reduce){.staff-auth-content,.staff-code-panel{animation:none}.staff-provider,.staff-primary-action{transition:none}}
