@@ -2,7 +2,8 @@
 import {getApps,initializeApp} from 'firebase/app';
 import {browserLocalPersistence,browserPopupRedirectResolver,createUserWithEmailAndPassword,getAuth,getRedirectResult,GoogleAuthProvider,initializeAuth,sendEmailVerification,sendPasswordResetEmail,signInWithEmailAndPassword,signInWithRedirect} from 'firebase/auth';
 
-const config={apiKey:process.env.EXPO_PUBLIC_FIREBASE_API_KEY,authDomain:process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,projectId:process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,appId:process.env.EXPO_PUBLIC_FIREBASE_APP_ID};
+const crmHost='petsina-crm.josuefreire922.workers.dev';
+const config={apiKey:process.env.EXPO_PUBLIC_FIREBASE_API_KEY,authDomain:typeof window!=='undefined'&&window.location.hostname===crmHost?crmHost:process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,projectId:process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,appId:process.env.EXPO_PUBLIC_FIREBASE_APP_ID};
 export const staffFirebaseEnabled=Object.values(config).every(Boolean);
 function auth(){
  if(!staffFirebaseEnabled)throw new Error('O login por conta ainda não está disponível.');
