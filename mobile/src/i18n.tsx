@@ -5,9 +5,9 @@ import {setCurrentLocale,translate,type Locale} from './translations';
 export const languageOptions=[{code:'pt' as const,label:'Português',detail:'Brasil'},{code:'en' as const,label:'English',detail:'United States'},{code:'es' as const,label:'Español',detail:'Latinoamérica'}];
 const key='petsina.locale.v1';
 const storage={read:async()=>Platform.OS==='web'?localStorage.getItem(key):SecureStore.getItemAsync(key),write:async(value:string)=>{if(Platform.OS==='web')localStorage.setItem(key,value);else await SecureStore.setItemAsync(key,value)}};
-const LanguageContext=createContext({locale:'pt' as Locale,language:'Português',setLanguage:(_label:string)=>{},error:''});
+const LanguageContext=createContext({locale:'en' as Locale,language:'English',setLanguage:(_label:string)=>{},error:''});
 export function LanguageProvider({children}:{children:React.ReactNode}){
- const [locale,setLocale]=useState<Locale>('pt'),[ready,setReady]=useState(false),[error,setError]=useState(''),writes=useRef(Promise.resolve());
+ const [locale,setLocale]=useState<Locale>('en'),[ready,setReady]=useState(false),[error,setError]=useState(''),writes=useRef(Promise.resolve());
  useEffect(()=>{let active=true;void storage.read().then(value=>{if(active&&['pt','en','es'].includes(value||'')){setCurrentLocale(value as Locale);setLocale(value as Locale)}}).catch(()=>{}).finally(()=>{if(active)setReady(true)});return()=>{active=false}},[]);
  function setLanguage(label:string){const selected=languageOptions.find(option=>option.label===label);if(!selected)return;setCurrentLocale(selected.code);setLocale(selected.code);setError('');writes.current=writes.current.catch(()=>{}).then(async()=>{await storage.write(selected.code);setError('')}).catch(()=>setError('Não foi possível salvar o idioma neste dispositivo. Tente novamente.'))}
  if(!ready)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#eeebff'}}><ActivityIndicator color="#8885ee"/></View>;

@@ -395,9 +395,41 @@ O acesso fica protegido no armazenamento seguro do celular. Os lembretes são lo
 Você pode desvincular este celular no perfil. Para corrigir dados ou solicitar a exclusão do cadastro, entre em contato com sua clínica. Registros clínicos podem precisar ser conservados pela clínica.|You can unlink this phone in your profile. Contact your clinic to correct data or request account deletion. The clinic may need to retain clinical records.|Puedes desvincular este teléfono en tu perfil. Contacta con tu clínica para corregir datos o solicitar la eliminación del registro. La clínica puede necesitar conservar los registros clínicos.
 O PetSINA mostra os animais vinculados ao seu cadastro em|PetSINA shows pets linked to your account at|PetSINA muestra los animales vinculados a tu registro en
 . Sua clínica é responsável pelos cadastros e pelos registros dos atendimentos.|. Your clinic is responsible for registration and visit records.|. Tu clínica es responsable de los registros y de las atenciones.
+Comece|Get started|Empezar
+PREFERÊNCIAS|PREFERENCES|PREFERENCIAS
+Configurações|Settings|Configuración
+Conta|Account|Cuenta
+Nome de usuário|Username|Nombre de usuario
+Toque para editar seu nome|Tap to edit your name|Toca para editar tu nombre
+Salvar nome|Save name|Guardar nombre
+Receber instruções por e-mail|Receive instructions by email|Recibir instrucciones por correo
+Enviamos as instruções para o seu e-mail.|We sent instructions to your email.|Enviamos las instrucciones a tu correo.
+Não foi possível enviar as instruções agora.|We couldn't send the instructions right now.|No pudimos enviar las instrucciones ahora.
+Na demonstração, nenhum e-mail real é enviado.|No real email is sent in demo mode.|No se envía ningún correo real en el modo de demostración.
+Detalhes da conta|Account details|Detalles de la cuenta
+Tipo de acesso|Access type|Tipo de acceso
+Demonstração|Demo|Demostración
+Conta PetSINA|PetSINA account|Cuenta PetSINA
+Conta conectada à clínica|Clinic-linked account|Cuenta vinculada a la clínica
+Estabelecimento|Provider|Establecimiento
+Nenhum conectado|None connected|Ninguno conectado
+Aparência do app|App appearance|Apariencia de la app
+Modo claro|Light mode|Modo claro
+Modo escuro|Dark mode|Modo oscuro
+Modo escuro ativado.|Dark mode enabled.|Modo oscuro activado.
+Modo claro ativado.|Light mode enabled.|Modo claro activado.
+Trocar foto do perfil|Change profile photo|Cambiar foto de perfil
+Foto do perfil atualizada.|Profile photo updated.|Foto de perfil actualizada.
+Nome atualizado.|Name updated.|Nombre actualizado.
+Editar perfil|Edit profile|Editar perfil
+Conexões|Connections|Conexiones
+Escuro|Dark|Oscuro
+Claro|Light|Claro
+Conta, segurança, idioma e aparência|Account, security, language and appearance|Cuenta, seguridad, idioma y apariencia
+Não foi possível salvar suas preferências neste dispositivo.|Unable to save your preferences on this device.|No se pudieron guardar tus preferencias en este dispositivo.
 `;
 export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
-let current:Locale='pt';
+let current:Locale='en';
 export const localeTag=()=>localeTags[current];
 export const setCurrentLocale=(locale:Locale)=>{current=locale};
 export function translate(text:string,locale:Locale=current):string{
