@@ -1,6 +1,6 @@
 import {Platform} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type {Booking,MobileSnapshot,Establishment,PersonalPetInput} from '../../shared/mobile-contract';
+import type {Booking,MobileSnapshot,Establishment,EstablishmentAvailability,PersonalPetInput} from '../../shared/mobile-contract';
 import {accountToken} from './firebase';
 
 const base=(process.env.EXPO_PUBLIC_API_URL||'').replace(/\/$/,'');
@@ -25,6 +25,7 @@ export async function request<T>(token:string|null,query='',body?:unknown,method
 export const fetchSnapshot=(token:string)=>request<MobileSnapshot>(token);
 export const redeem=(code:string,tenantId?:string)=>request<{token:string}>(null,'',{action:'redeem',code:code.trim(),tenantId});
 export const searchEstablishments=(query:string)=>request<{establishments:Establishment[]}>(null,'/establishments?q='+encodeURIComponent(query));
+export const establishmentAvailability=(tenantId:string)=>request<EstablishmentAvailability>(null,'/establishments?tenantId='+encodeURIComponent(tenantId));
 export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});
 export const savePersonalPet=(token:string,pet:PersonalPetInput)=>request<MobileSnapshot>(token,'',{action:'personal-pet',pet});
 export async function uploadPetPhoto(token:string,asset:{uri:string;file?:File|null;fileName?:string|null;mimeType?:string|null}){

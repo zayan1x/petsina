@@ -44,6 +44,18 @@ Nome, bairro ou cidade|Name, neighborhood, or city|Nombre, barrio o ciudad
 Este estabelecimento já está conectado. Continue para escolher pet, serviço, profissional, dia e horário.|This establishment is already connected. Continue to choose your pet, service, professional, date, and time.|Este establecimiento ya está conectado. Continúa para elegir mascota, servicio, profesional, día y horario.
 A recepção confirma seu cadastro e vincula seus pets antes da primeira reserva pelo aplicativo.|Reception confirms your registration and links your pets before the first booking in the app.|La recepción confirma tu registro y vincula tus mascotas antes de la primera reserva en la app.
 Ver horários disponíveis|View available times|Ver horarios disponibles
+Ver datas disponíveis|View available dates|Ver fechas disponibles
+Agendar em|Book at|Reservar en
+Confira as datas e os horários livres informados pelo estabelecimento.|See the available dates and times provided by the clinic.|Consulta las fechas y horarios disponibles informados por el establecimiento.
+Clínica veterinária & pet shop|Veterinary clinic & pet shop|Clínica veterinaria y pet shop
+Voltar à busca|Back to search|Volver a la búsqueda
+Datas e horários disponíveis para consulta veterinária.|Available dates and times for a veterinary appointment.|Fechas y horarios disponibles para consulta veterinaria.
+Não foi possível abrir a agenda|Unable to open the calendar|No se pudo abrir la agenda
+Agenda online indisponível|Online booking unavailable|Agenda online no disponible
+Este estabelecimento ainda não liberou horários pelo aplicativo.|This provider hasn't enabled appointment times in the app yet.|Este establecimiento aún no habilitó horarios en la aplicación.
+Escolha uma data|Choose a date|Elige una fecha
+Horários livres|Available times|Horarios disponibles
+Escolha um horário na próxima etapa para concluir o agendamento.|Choose a time in the next step to finish booking.|Elige un horario en el próximo paso para finalizar la reserva.
 Falar com a recepção|Contact reception|Hablar con recepción
 Notificações e diagnóstico|Notifications and diagnostics|Notificaciones y diagnóstico
 Receba avisos dos seus cuidados neste celular.|Receive care updates on this phone.|Recibe avisos de tus cuidados en este teléfono.

@@ -17,3 +17,8 @@ export interface PersonalPetInput {id?:string;name:string;species:string;breed:s
 export interface Booking {id:string;petId:string;date:string;time:string;service:string;professional:string;unit:string;notes:string}
 export const mobileServices=['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa'];
 export interface Establishment {id:string;name:string;subtitle:string;address:string;phone:string}
+export interface EstablishmentAvailability {
+ establishment:Establishment;bookingEnabled:boolean;
+ unit:string;professional:string;service:string;
+ dates:{date:string;slots:string[]}[];
+}
