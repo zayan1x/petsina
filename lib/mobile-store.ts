@@ -69,7 +69,15 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  await db.prepare('INSERT INTO mobile_accounts(uid,email,name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email,updated_at=excluded.updated_at').bind(identity.uid,identity.email,fallback,stamp,stamp).run();
  const account=await db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>();
  const pets=(await db.prepare('SELECT id,name,species,breed,sex,photo,food,activities,personality,birth FROM mobile_account_pets WHERE uid=? ORDER BY created_at').bind(identity.uid).all<any>()).results;
- return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments:[],vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[]};
+ const links=(await db.prepare('SELECT tenant_id,clinic_pet_id,account_pet_id FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid).all<{tenant_id:string;clinic_pet_id:string;account_pet_id:string}>()).results;
+ const appointments:MobileSnapshot['appointments']=[];
+ for(const tenantId of [...new Set(links.map(link=>link.tenant_id))]){
+  const tenant=await db.prepare("SELECT payload FROM tenants WHERE id=? AND status='Ativa'").bind(tenantId).first<{payload:string}>();if(!tenant)continue;
+  const data=JSON.parse(tenant.payload) as VetData,brand=data.settings[0],petIds=new Map(links.filter(link=>link.tenant_id===tenantId).map(link=>[link.clinic_pet_id,link.account_pet_id]));
+  for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
+ }
+ appointments.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[]};
 }
 export async function saveAccountPet(request:Request,input:PersonalPetInput){
  const identity=await firebaseIdentity(request),name=clean(input?.name,80),species=clean(input?.species,30),breed=clean(input?.breed,80),sex=clean(input?.sex,20),photo=clean(input?.photo,500);
@@ -145,7 +153,7 @@ export function slots(ctx:MobileContext,date:string,professional:string,service:
  if(Array.isArray(b.mobileDays)&&!b.mobileDays.includes(candidate.getUTCDay()))return [];
  if(!ctx.data.units.some(u=>u.name===unit&&u.active!==false))throw new AppError('Selecione uma unidade.');
  if(!mobileServices.includes(service))throw new AppError('Selecione um serviço.');
- const role=/Banho|Tosa/.test(service)?'Banho e tosa':'Veterinário';
+ const role=/Banho|Tosa|Pet shop/.test(service)?'Banho e tosa':'Veterinário';
  if(!ctx.data.team.some(p=>p.name===professional&&p.role===role&&p.active!==false))throw new AppError('Selecione um profissional para este serviço.');
  const toMin=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
  const open=toMin(b.mobileOpen||'09:00'),close=toMin(b.mobileClose||'18:00');

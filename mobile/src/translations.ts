@@ -38,6 +38,9 @@ Buscar clínica ou pet shop|Find a clinic or pet shop|Buscar clínica o pet shop
 Encontre por nome, bairro ou cidade e agende|Find by name, neighborhood, or city and book|Encuentra por nombre, barrio o ciudad y agenda
 Buscar atendimento|Find care|Buscar atención
 Encontre o próximo cuidado.|Find the next care appointment.|Encuentra el próximo cuidado.
+Busque por nome, bairro ou cidade e reserve diretamente nos horários liberados pela empresa.|Search by name, neighborhood, or city and book directly from the times released by the business.|Busca por nombre, barrio o ciudad y reserva directamente en los horarios habilitados por la empresa.
+AGENDAMENTO AUTOMÁTICO|AUTOMATIC BOOKING|RESERVA AUTOMÁTICA
+Ao confirmar, o horário entra imediatamente na agenda da empresa.|Once confirmed, the appointment goes straight into the business calendar.|Al confirmar, la cita entra inmediatamente en la agenda de la empresa.
 Busque por nome, bairro ou cidade. Mostramos clínicas e pet shops que aceitam solicitações pelo PetSINA.|Search by name, neighborhood, or city. We show clinics and pet shops that accept requests through PetSINA.|Busca por nombre, barrio o ciudad. Mostramos clínicas y pet shops que aceptan solicitudes por PetSINA.
 Onde você quer cuidar?|Where would you like care?|¿Dónde quieres recibir atención?
 Nome, bairro ou cidade|Name, neighborhood, or city|Nombre, barrio o ciudad

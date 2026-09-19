@@ -15,10 +15,11 @@ export interface MobileSnapshot {
 }
 export interface PersonalPetInput {id?:string;name:string;species:string;breed:string;sex:string;photo:string}
 export interface Booking {id:string;petId:string;date:string;time:string;service:string;professional:string;unit:string;notes:string}
-export const mobileServices=['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa'];
+export const mobileServices=['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa','Pet shop'];
 export interface Establishment {id:string;name:string;subtitle:string;address:string;phone:string}
 export interface EstablishmentAvailability {
  establishment:Establishment;bookingEnabled:boolean;
- unit:string;professional:string;service:string;
+ units:{id:string;name:string}[];professionals:{id:string;name:string;role:string}[];services:string[];
  dates:{date:string;slots:string[]}[];
 }
+export interface EstablishmentBooking {tenantId:string;accountPetId:string;service:string;unit:string;professional:string;date:string;time:string;notes?:string;id:string}

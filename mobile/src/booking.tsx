@@ -16,7 +16,7 @@ export function BookingForm({data,token,demo,onContact,onDone,onConflict,onError
  const stage=stages[step],pet=data.pets.find(p=>p.id===petId);
  const valid=stage==='Horário'||stage==='Revisão'?!!time&&!waiting&&slots.includes(time):stage==='Profissional'?!!pro:true;
  const id=useRef(Crypto.randomUUID()),locked=useRef(false),color=data.clinic.color,dark=useProfilePreferences().preferences.appearance==='dark';
- const professionals=data.professionals.filter(p=>p.role===(/Banho|Tosa/.test(service)?'Banho e tosa':'Veterinário'));
+ const professionals=data.professionals.filter(p=>p.role===(/Banho|Tosa|Pet shop/.test(service)?'Banho e tosa':'Veterinário'));
  useEffect(()=>{setPro(professionals[0]?.name||'')},[service]);
  useEffect(()=>{let active=true;setTime('');setSlots([]);setError('');id.current=Crypto.randomUUID();if(!pro||!date||!unit)return;setWaiting(true);
   const promise=demo?Promise.resolve({slots:['09:00','09:30','10:00','11:30','14:00','14:30','15:00','16:00']}):request<{slots:string[]}>(token,'?'+new URLSearchParams({action:'slots',date,professional:pro,service,unit}).toString());

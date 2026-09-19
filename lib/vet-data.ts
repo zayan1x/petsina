@@ -4,7 +4,7 @@ export const TODAY = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Sao_Pau
 export const dateBR = (s: string) => s ? new Date(s.slice(0,10)+'T12:00:00').toLocaleDateString('pt-BR') : '—';
 export const money = (n: number) => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n || 0);
 export const roles = ['Administrador','Recepcionista','Veterinário','Banho e tosa','Estoquista','Tutor'];
-export const services = ['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa'];
+export const services = ['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa','Pet shop'];
 export const professionals = ['Dra. Mariana Costa','Dr. Rafael Lima','Camila Santos','Juliana Alves'];
 export const stages = ['Agendado','Confirmado','Check-in','Triagem','Em atendimento','Concluído','Cancelado','Faltou'];
 export const admissionsStages = ['Aguardando internação','Em observação','Internado','Alta prevista','Alta realizada'];
