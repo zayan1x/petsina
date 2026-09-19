@@ -43,7 +43,7 @@ async function accessContext(access:Access){
  if(!tenant||tenant.status!=='Ativa')throw new AppError('Acesso à clínica indisponível.',403);
  const data=JSON.parse(tenant.payload) as VetData,tutor=data.tutors.find(t=>t.id===access.tutor_id);
  if(!tutor||tutor.active===false)throw new AppError('Acesso do tutor indisponível.',403);
- const profiles=(await db.prepare('SELECT pet_id,food,activities,personality FROM mobile_pet_preferences WHERE tenant_id=? AND tutor_id=?').bind(tenant.id,tutor.id).all<any>()).results;
+ const profiles=(await db.prepare('SELECT pet_id,food,activities,personality,birth FROM mobile_pet_preferences WHERE tenant_id=? AND tutor_id=?').bind(tenant.id,tutor.id).all<any>()).results;
  return {db,tenant,data,profiles,role:'Tutor',isSina:false,tutorId:tutor.id,
   user:{userId:'mobile:'+tenant.id+':'+tutor.id,displayName:tutor.name,email:tutor.email||'',fullName:tutor.name},access};
 }
@@ -68,8 +68,8 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  const fallback=identity.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,80)||'Tutor';
  await db.prepare('INSERT INTO mobile_accounts(uid,email,name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email,updated_at=excluded.updated_at').bind(identity.uid,identity.email,fallback,stamp,stamp).run();
  const account=await db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>();
- const pets=(await db.prepare('SELECT id,name,species,breed,sex,photo,food,activities,personality FROM mobile_account_pets WHERE uid=? ORDER BY created_at').bind(identity.uid).all<any>()).results;
- return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:'',weight:0,allergies:'',photo:p.photo,preferences:{food:p.food,activities:p.activities,personality:p.personality}})),appointments:[],vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[]};
+ const pets=(await db.prepare('SELECT id,name,species,breed,sex,photo,food,activities,personality,birth FROM mobile_account_pets WHERE uid=? ORDER BY created_at').bind(identity.uid).all<any>()).results;
+ return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments:[],vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[]};
 }
 export async function saveAccountPet(request:Request,input:PersonalPetInput){
  const identity=await firebaseIdentity(request),name=clean(input?.name,80),species=clean(input?.species,30),breed=clean(input?.breed,80),sex=clean(input?.sex,20),photo=clean(input?.photo,500);
@@ -86,7 +86,8 @@ export async function saveAccountPet(request:Request,input:PersonalPetInput){
 export async function saveAccountPetPreferences(request:Request,petId:unknown,preferences:PetPreferences){
  const identity=await firebaseIdentity(request),values=['food','activities','personality'].map(key=>(preferences as any)?.[key]);
  if(typeof petId!=='string'||values.some(v=>typeof v!=='string'||v.length>240))throw new AppError('Preencha o perfil com até 240 caracteres por campo.');
- const result=await database().prepare('UPDATE mobile_account_pets SET food=?,activities=?,personality=?,updated_at=? WHERE id=? AND uid=?').bind(...values,now(),petId,identity.uid).run();
+ const birth=clean(preferences?.birth,10);if(birth&&!validBirth(birth))throw new AppError('Informe uma data de nascimento válida.');
+ const result=await database().prepare('UPDATE mobile_account_pets SET food=?,activities=?,personality=?,birth=?,updated_at=? WHERE id=? AND uid=?').bind(...values,birth,now(),petId,identity.uid).run();
  if(result.meta.changes!==1)throw new AppError('Pet não encontrado.',404);
  return accountSnapshot(request);
 }
@@ -113,7 +114,8 @@ export async function savePetPreferences(ctx:MobileContext,body:any){
  if(!ctx.data.pets.some(p=>p.id===body.petId&&p.tutorId===ctx.tutorId))throw new AppError('Selecione um dos seus pets.',403);
  const values=['food','activities','personality'].map(key=>body.preferences?.[key]);
  if(values.some(v=>typeof v!=='string'||v.length>240))throw new AppError('Preencha o perfil com até 240 caracteres por campo.');
- await ctx.db.prepare('INSERT INTO mobile_pet_preferences (tenant_id,tutor_id,pet_id,food,activities,personality) VALUES (?,?,?,?,?,?) ON CONFLICT(tenant_id,tutor_id,pet_id) DO UPDATE SET food=excluded.food,activities=excluded.activities,personality=excluded.personality').bind(ctx.tenant.id,ctx.tutorId,body.petId,...values).run();
+ const birth=clean(body.preferences?.birth,10);if(birth&&!validBirth(birth))throw new AppError('Informe uma data de nascimento válida.');
+ await ctx.db.prepare('INSERT INTO mobile_pet_preferences (tenant_id,tutor_id,pet_id,food,activities,personality,birth) VALUES (?,?,?,?,?,?,?) ON CONFLICT(tenant_id,tutor_id,pet_id) DO UPDATE SET food=excluded.food,activities=excluded.activities,personality=excluded.personality,birth=excluded.birth').bind(ctx.tenant.id,ctx.tutorId,body.petId,...values,birth).run();
 }
 export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
  const d=ctx.data,b=d.settings[0],t=d.tutors.find(t=>t.id===ctx.tutorId)!;
@@ -123,7 +125,7 @@ export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
  return {tenantId:ctx.tenant.id,revision:ctx.tenant.revision,
   clinic:{name:s(b.name),subtitle:s(b.subtitle),color:/^#[a-f\d]{6}$/i.test(b.color)?b.color:'#087f65',logo:s(b.logo),phone:s(b.phone),email:s(b.email),address:s(b.address),showSina:!!b.showSina,bookingEnabled:b.mobileBooking===true,clinicalEnabled:clinical},
   tutor:{id:t.id,name:s(t.name),email:s(t.email)},
-  pets:pets.map(p=>{const profile=ctx.profiles.find(r=>r.pet_id===p.id);return {id:p.id,name:s(p.name),species:s(p.species),breed:s(p.breed),sex:s(p.sex),birth:s(p.birth),weight:n(p.weight),allergies:s(p.allergies),photo:s(p.photo),preferences:profile?{food:s(profile.food),activities:s(profile.activities),personality:s(profile.personality)}:undefined}}),
+  pets:pets.map(p=>{const profile=ctx.profiles.find(r=>r.pet_id===p.id),birth=s(profile?.birth)||s(p.birth);return {id:p.id,name:s(p.name),species:s(p.species),breed:s(p.breed),sex:s(p.sex),birth,weight:n(p.weight),allergies:s(p.allergies),photo:s(p.photo),preferences:profile?{food:s(profile.food),activities:s(profile.activities),personality:s(profile.personality),birth}:undefined}}),
   appointments:own('appointments').map(a=>({id:a.id,petId:s(a.petId),date:s(a.date),time:s(a.time),service:s(a.service),professional:s(a.professional),status:s(a.status),unit:s(a.unit)})),
   vaccines:clinical?own('vaccines').map(v=>({id:v.id,petId:s(v.petId),name:s(v.name),date:s(v.date),next:s(v.next),batch:s(v.batch),professional:s(v.professional),crmv:s(v.crmv)})):[],
   documents:clinical?own('documents').filter(d=>d.status==='Emitido').map(d=>({id:d.id,petId:s(d.petId),type:s(d.type),date:s(d.date),content:s(d.content),professional:s(d.professional),crmv:s(d.crmv),verification:s(d.verification)})):[],
@@ -133,12 +135,14 @@ export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
   professionals:d.team.filter(p=>p.active!==false&&['Veterinário','Banho e tosa'].includes(p.role)).map(p=>({id:p.id,name:s(p.name),role:s(p.role)})),
  };
 }
+function validBirth(value:string){const date=new Date(value+'T12:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value&&date<=new Date()}
 const clinicNow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
 export function slots(ctx:MobileContext,date:string,professional:string,service:string,unit:string){
  const b=ctx.data.settings[0];if(b.mobileBooking!==true)return [];
  const stamp=clinicNow(),today=stamp.slice(0,10);
  const candidate=new Date(date+'T12:00:00Z');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(candidate.getTime())||candidate.toISOString().slice(0,10)!==date||date<today||candidate.getTime()>Date.now()+90*86400000)throw new AppError('Escolha uma data nos próximos 90 dias.');
+ if(Array.isArray(b.mobileDays)&&!b.mobileDays.includes(candidate.getUTCDay()))return [];
  if(!ctx.data.units.some(u=>u.name===unit&&u.active!==false))throw new AppError('Selecione uma unidade.');
  if(!mobileServices.includes(service))throw new AppError('Selecione um serviço.');
  const role=/Banho|Tosa/.test(service)?'Banho e tosa':'Veterinário';
@@ -146,7 +150,7 @@ export function slots(ctx:MobileContext,date:string,professional:string,service:
  const toMin=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
  const open=toMin(b.mobileOpen||'09:00'),close=toMin(b.mobileClose||'18:00');
  const unavailable=ctx.data.appointments.filter(a=>a.date===date&&a.professional===professional&&!['Cancelado','Faltou'].includes(a.status)).map(a=>[toMin(a.time),toMin(a.time)+Number(a.duration||30)]);
- unavailable.push(...ctx.data.blocks.filter(b=>b.date===date&&b.professional===professional).map(b=>[toMin(b.time),toMin(b.end)]));
+ unavailable.push(...ctx.data.blocks.filter(b=>b.date===date&&(b.professional===professional||b.professional==='Todos os profissionais')).map(b=>[toMin(b.time),toMin(b.end)]));
  const result:string[]=[];for(let m=open;m+30<=close;m+=30){const time=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');if(date===today&&time<=stamp.slice(11,16))continue;if(!unavailable.some(([a,b])=>m<b&&m+30>a))result.push(time);}return result;
 }
 export async function book(ctx:MobileContext,body:{revision:number;record:Booking}){

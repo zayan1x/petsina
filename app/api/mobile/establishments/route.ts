@@ -37,8 +37,9 @@ async function availability(tenantId:string){
 
 function publicSlots(data:VetData,date:string,professional:string,unit:string){
  const b=data.settings[0],stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),today=stamp.slice(0,10);
+ if(Array.isArray(b.mobileDays)&&!b.mobileDays.includes(new Date(date+'T12:00:00Z').getUTCDay()))return [];
  const toMin=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3)),open=toMin(b.mobileOpen||'09:00'),close=toMin(b.mobileClose||'18:00');
  const unavailable=data.appointments.filter(value=>value.date===date&&value.professional===professional&&value.unit===unit&&!['Cancelado','Faltou'].includes(value.status)).map(value=>[toMin(value.time),toMin(value.time)+Number(value.duration||30)]);
- unavailable.push(...data.blocks.filter(value=>value.date===date&&value.professional===professional).map(value=>[toMin(value.time),toMin(value.end)]));
+ unavailable.push(...data.blocks.filter(value=>value.date===date&&(value.professional===professional||value.professional==='Todos os profissionais')).map(value=>[toMin(value.time),toMin(value.end)]));
  const result:string[]=[];for(let minute=open;minute+30<=close;minute+=30){const time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');if(date===today&&time<=stamp.slice(11,16))continue;if(!unavailable.some(([start,end])=>minute<end&&minute+30>start))result.push(time)}return result;
 }

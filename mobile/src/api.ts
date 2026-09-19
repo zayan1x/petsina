@@ -39,6 +39,6 @@ export function photoSource(path:string,token:string|null){
  if(path==='demo:dog')return require('../assets/onboarding-dog-park.jpg');
  if(path==='demo:cat')return require('../assets/onboarding-cat-home.jpg');
  // Tenant uploads go through a bearer-authenticated file route. Never send tokens to other hosts.
- if(path.startsWith('/api/files?')&&(base||Platform.OS==='web')&&token){const key=new URL('https://local'+path).searchParams.get('key');return key?{uri:base+'/api/mobile/file?key='+encodeURIComponent(key),headers:{Authorization:'Bearer '+token}}:undefined;}
+ if((path.startsWith('/api/files?')||path.startsWith('/api/mobile/file?'))&&(base||Platform.OS==='web')&&token){const key=new URL('https://local'+path).searchParams.get('key');return key?{uri:base+'/api/mobile/file?key='+encodeURIComponent(key),headers:{Authorization:'Bearer '+token}}:undefined;}
  return undefined;
 }

@@ -259,6 +259,11 @@ Aniversário de|Birthday of|Cumpleaños de
 Data de nascimento não informada|Birth date not provided|Fecha de nacimiento no indicada
 É hoje! Um dia especial para celebrar.|It's today! A special day to celebrate.|¡Es hoy! Un día especial para celebrar.
 Peça à clínica para completar essa informação.|Ask your clinic to complete this information.|Pide a la clínica que complete esta información.
+Adicione a data para acompanhar a idade e o próximo aniversário.|Add the date to track age and the next birthday.|Añade la fecha para seguir la edad y el próximo cumpleaños.
+Data de nascimento|Birth date|Fecha de nacimiento
+Adicionar data de nascimento|Add birth date|Añadir fecha de nacimiento
+Editar data de nascimento|Edit birth date|Editar fecha de nacimiento
+Salvar data de nascimento|Save birth date|Guardar fecha de nacimiento
 Um pouco sobre mim|A little about me|Un poco sobre mí
 Meu jeitinho|My personality|Mi personalidad
 Minha atividade favorita|My favorite activity|Mi actividad favorita

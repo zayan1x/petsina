@@ -73,7 +73,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   const toMin=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3));const start=toMin(next.time),end=start+Number(next.duration||30);
   if(!['Cancelado','Faltou'].includes(next.status)){
    const conflicts=d.appointments.some(a=>a.id!==id&&a.date===next.date&&a.professional===next.professional&&!['Cancelado','Faltou'].includes(a.status)&&start<toMin(a.time)+Number(a.duration||30)&&end>toMin(a.time));
-   const blocked=d.blocks.some(a=>a.date===next.date&&a.professional===next.professional&&start<toMin(a.end)&&end>toMin(a.time));if(conflicts||blocked)throw new AppError('O profissional já possui um atendimento ou bloqueio nesse horário.');
+   const blocked=d.blocks.some(a=>a.date===next.date&&(a.professional===next.professional||a.professional==='Todos os profissionais')&&start<toMin(a.end)&&end>toMin(a.time));if(conflicts||blocked)throw new AppError('O profissional já possui um atendimento ou bloqueio nesse horário.');
   }
   if(next.status==='Concluído'&&Number(next.price)>0&&!d.transactions.some(t=>t.appointmentId===id))d.transactions.push({id:crypto.randomUUID(),appointmentId:id,description:next.service,petId:next.petId,date:next.date,amount:Number(next.price),type:'Receita',status:'Pendente',method:'A definir',professional:next.professional});
  }
@@ -103,6 +103,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   if(!String(next.name||'').trim()||!/^#[\da-f]{6}$/i.test(String(next.color||'')))throw new AppError('Informe o nome e uma cor válida para a marca.');
   if(next.mobileBooking!==undefined&&typeof next.mobileBooking!=='boolean')throw new AppError('Configuração de reservas inválida.');
   if(next.mobileDirectory!==undefined&&typeof next.mobileDirectory!=='boolean')throw new AppError('Configuração de busca inválida.');
+  if(next.mobileDays!==undefined&&(!Array.isArray(next.mobileDays)||next.mobileDays.some((day:unknown)=>!Number.isInteger(day)||Number(day)<0||Number(day)>6)))throw new AppError('Dias de atendimento inválidos.');
   if(next.mobileBooking&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileOpen||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileClose||'')||next.mobileOpen>=next.mobileClose))throw new AppError('Informe um horário de abertura anterior ao encerramento.');
  }
  if(kind==='blocks'&&(!next.date||!next.time||!next.end||next.end<=next.time))throw new AppError('Informe um intervalo de bloqueio válido.');

@@ -23,13 +23,13 @@ export const uploads=sqliteTable('uploads',{
 });
 export const mobilePetPreferences=sqliteTable('mobile_pet_preferences',{
  tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),petId:text('pet_id').notNull(),
- food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),
+ food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),birth:text('birth').notNull().default(''),
 },t=>[primaryKey({columns:[t.tenantId,t.tutorId,t.petId]})]);
 export const mobileAccounts=sqliteTable('mobile_accounts',{
  uid:text('uid').primaryKey(),email:text('email').notNull(),name:text('name').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
 });
 export const mobileAccountPets=sqliteTable('mobile_account_pets',{
- id:text('id').primaryKey(),uid:text('uid').notNull(),name:text('name').notNull(),species:text('species').notNull(),breed:text('breed').notNull(),sex:text('sex').notNull(),photo:text('photo').notNull().default(''),food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
+ id:text('id').primaryKey(),uid:text('uid').notNull(),name:text('name').notNull(),species:text('species').notNull(),breed:text('breed').notNull(),sex:text('sex').notNull(),photo:text('photo').notNull().default(''),food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),birth:text('birth').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
 },t=>[index('idx_mobile_account_pets_uid').on(t.uid)]);
 export const mobileClinicPetLinks=sqliteTable('mobile_clinic_pet_links',{
  tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),clinicPetId:text('clinic_pet_id').notNull(),accountPetId:text('account_pet_id').notNull(),uid:text('uid').notNull(),createdAt:integer('created_at').notNull(),
