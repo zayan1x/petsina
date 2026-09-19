@@ -45,3 +45,4 @@ html[data-crm-theme=dark] .app-modal [data-slot=dialog-title],html[data-crm-them
 html[data-crm-theme=dark] .details-list>div,html[data-crm-theme=dark] .history-entry,html[data-crm-theme=dark] .timeline article:before{border-color:var(--border)}
 html[data-crm-theme=dark] .print-document{background:#fff;color:#31483b}html[data-crm-theme=dark] .print-document *{color:inherit}
 @media(max-width:767px){.theme-toggle{width:34px;height:34px}.topbar-actions{gap:8px}}
+.appointments-scroll{max-height:min(62vh,680px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.appointments-scroll thead{position:sticky;top:0;z-index:2}.appointments-scroll .table-footer{position:sticky;bottom:0;background:var(--card);z-index:2}
