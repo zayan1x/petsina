@@ -55,7 +55,9 @@ Agenda online indisponível|Online booking unavailable|Agenda online no disponib
 Este estabelecimento ainda não liberou horários pelo aplicativo.|This provider hasn't enabled appointment times in the app yet.|Este establecimiento aún no habilitó horarios en la aplicación.
 Escolha uma data|Choose a date|Elige una fecha
 Horários livres|Available times|Horarios disponibles
-Escolha um horário na próxima etapa para concluir o agendamento.|Choose a time in the next step to finish booking.|Elige un horario en el próximo paso para finalizar la reserva.
+Toque em um horário para selecionar.|Tap a time to select it.|Toca un horario para seleccionarlo.
+Horário selecionado|Selected time|Horario seleccionado
+Solicitar este horário|Request this time|Solicitar este horario
 Falar com a recepção|Contact reception|Hablar con recepción
 Notificações e diagnóstico|Notifications and diagnostics|Notificaciones y diagnóstico
 Receba avisos dos seus cuidados neste celular.|Receive care updates on this phone.|Recibe avisos de tus cuidados en este teléfono.
