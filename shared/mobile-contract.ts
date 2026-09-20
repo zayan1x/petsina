@@ -7,7 +7,7 @@ export interface PetDocument {id:string;petId:string;type:string;date:string;con
 export interface Visit {id:string;petId:string;date:string;professional:string;reason:string;conduct:string}
 export interface MobileSnapshot {
  tenantId:string;revision:number;
- clinic:{name:string;subtitle:string;color:string;logo?:string;phone:string;email:string;address:string;showSina:boolean;bookingEnabled:boolean;clinicalEnabled:boolean};
+ clinic:{name:string;subtitle:string;color:string;logo?:string;phone:string;email:string;address:string;instagram?:string;facebook?:string;website?:string;whatsapp?:string;showSina:boolean;bookingEnabled:boolean;clinicalEnabled:boolean};
  tutor:{id:string;name:string;email:string};
  pets:Pet[];appointments:Appointment[];vaccines:Vaccine[];documents:PetDocument[];visits:Visit[];
  weights:{id:string;petId:string;date:string;weight:number}[];

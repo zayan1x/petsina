@@ -131,7 +131,7 @@ export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
  const s=(v:unknown)=>String(v??''),n=(v:unknown)=>Number(v)||0,clinical=b.plan!=='Essencial';
  const own=(kind:string)=>d[kind].filter(r=>ids.has(r.petId));
  return {tenantId:ctx.tenant.id,revision:ctx.tenant.revision,
-  clinic:{name:s(b.name),subtitle:s(b.subtitle),color:/^#[a-f\d]{6}$/i.test(b.color)?b.color:'#087f65',logo:s(b.logo),phone:s(b.phone),email:s(b.email),address:s(b.address),showSina:!!b.showSina,bookingEnabled:b.mobileBooking===true,clinicalEnabled:clinical},
+  clinic:{name:s(b.name),subtitle:s(b.subtitle),color:/^#[a-f\d]{6}$/i.test(b.color)?b.color:'#087f65',logo:s(b.logo),phone:s(b.phone),email:s(b.email),address:s(b.address),instagram:s(b.instagram),facebook:s(b.facebook),website:s(b.website),whatsapp:s(b.whatsapp),showSina:!!b.showSina,bookingEnabled:b.mobileBooking===true,clinicalEnabled:clinical},
   tutor:{id:t.id,name:s(t.name),email:s(t.email)},
   pets:pets.map(p=>{const profile=ctx.profiles.find(r=>r.pet_id===p.id),birth=s(profile?.birth)||s(p.birth);return {id:p.id,name:s(p.name),species:s(p.species),breed:s(p.breed),sex:s(p.sex),birth,weight:n(p.weight),allergies:s(p.allergies),photo:s(p.photo),preferences:profile?{food:s(profile.food),activities:s(profile.activities),personality:s(profile.personality),birth}:undefined}}),
   appointments:own('appointments').map(a=>({id:a.id,petId:s(a.petId),date:s(a.date),time:s(a.time),service:s(a.service),professional:s(a.professional),status:s(a.status),unit:s(a.unit)})),

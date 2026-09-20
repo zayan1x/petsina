@@ -46,7 +46,7 @@ export async function firebaseStaffSession(idToken:unknown,registration?:{compan
    if(companyName.length<2||companyName.length>80)throw new StaffAuthError('Informe o nome da clínica ou pet shop.',400);
    const tenantId='clinic:'+identity.uid,data=seedData();
    for(const key of Object.keys(data))if(!['settings','plans','units'].includes(key))data[key]=[];
-   data.settings[0]={...data.settings[0],name:companyName,email,address:'',phone:'',mobileDirectory:false};
+   data.settings[0]={...data.settings[0],name:companyName,email,address:'',phone:'',cnpj:'',logo:'',subtitle:'',domain:'',mobileBooking:false,mobileDirectory:false,setupCompleted:false};
    data.units=[{id:'u1',name:'Unidade principal',address:'',active:true}];
    data.team=[{id:'owner',name:email.split('@')[0],role:'Administrador',email,active:true}];
    await db().batch([

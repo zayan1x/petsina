@@ -37,7 +37,7 @@ export async function POST(request:Request){
   const identity=await firebaseIdentity(request),body=await request.json() as {action?:unknown;record?:Partial<EstablishmentBooking>};
   if(body.action!=='book')throw new AppError('Operação inválida.',400);
   const a=body.record||{},tenantId=clean(a.tenantId,64),accountPetId=clean(a.accountPetId,64),service=clean(a.service,80),unit=clean(a.unit,100),professional=clean(a.professional,100),date=clean(a.date,10),time=clean(a.time,5),notes=clean(a.notes,1000),id=clean(a.id,64);
-  if(!/^[-\w]{16,64}$/.test(tenantId)||!/^[-\w]{16,64}$/.test(accountPetId)||!/^[-\w]{16,64}$/.test(id)||!mobileServices.includes(service)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new AppError('Revise os dados do agendamento.',400);
+  if(!/^[\w:-]{16,64}$/.test(tenantId)||!/^[-\w]{16,64}$/.test(accountPetId)||!/^[-\w]{16,64}$/.test(id)||!mobileServices.includes(service)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new AppError('Revise os dados do agendamento.',400);
   const db=database(),personalPet=await db.prepare('SELECT id,name,species,breed,sex,birth FROM mobile_account_pets WHERE id=? AND uid=?').bind(accountPetId,identity.uid).first<PersonalPetRow>();
   if(!personalPet)throw new AppError('Selecione um dos seus pets.',403);
   const account=await db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>();
@@ -70,7 +70,7 @@ export async function POST(request:Request){
 
 async function availability(tenantId:string,selection:{service:string;unit:string;professional:string}){
  try{
-  if(!/^[-\w]{16,64}$/.test(tenantId))throw new AppError('Estabelecimento inválido.',400);
+  if(!/^[\w:-]{16,64}$/.test(tenantId))throw new AppError('Estabelecimento inválido.',400);
   const tenant=await database().prepare("SELECT id,payload FROM tenants WHERE id=? AND status='Ativa' AND json_extract(payload,'$.settings[0].mobileDirectory')=1").bind(tenantId).first<{id:string;payload:string}>();
   if(!tenant)throw new AppError('Estabelecimento não encontrado.',404);
   const data=JSON.parse(tenant.payload) as VetData,b=data.settings[0],units=data.units.filter(value=>value.active!==false).map(value=>({id:value.id,name:String(value.name)}));

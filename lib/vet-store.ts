@@ -46,7 +46,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  const {action,kind,record}=body;if(body.revision!==ctx.tenant.revision)throw new AppError('Os dados foram atualizados em outra janela. Recarregue e tente novamente.',409);
  if(!['save','stock','company','company-status'].includes(action))throw new AppError('Operação inválida.');
  if(action==='stock'&&kind!=='movements')throw new AppError('Movimentações pertencem ao módulo de estoque.');
- if(action==='company'){if(!ctx.isSina)throw new AppError('Acesso exclusivo da SINA.',403);if(!record?.name?.trim())throw new AppError('Informe o nome da empresa.');const id=crypto.randomUUID(),d=seedData();for(const k of Object.keys(d))if(!['settings','plans','units'].includes(k))d[k]=[];d.settings[0]={...d.settings[0],name:record.name,color:record.color||'#087f65',plan:record.plan||'Essencial',cnpj:record.cnpj||'',email:record.email||'',address:'',phone:''};d.units=[{id:'u1',name:'Unidade principal',address:''}];await ctx.db.prepare('INSERT INTO tenants (id,owner_id,name,payload,revision,status) VALUES (?,?,?,?,1,?)').bind(id,ctx.user.userId,record.name,JSON.stringify(d),'Ativa').run();return {createdTenant:id};}
+ if(action==='company'){if(!ctx.isSina)throw new AppError('Acesso exclusivo da SINA.',403);if(!record?.name?.trim())throw new AppError('Informe o nome da empresa.');const id=crypto.randomUUID(),d=seedData();for(const k of Object.keys(d))if(!['settings','plans','units'].includes(k))d[k]=[];d.settings[0]={...d.settings[0],name:record.name,color:record.color||'#087f65',plan:record.plan||'Essencial',cnpj:record.cnpj||'',email:record.email||'',address:'',phone:'',logo:'',subtitle:'',domain:'',mobileBooking:false,mobileDirectory:false,setupCompleted:false};d.units=[{id:'u1',name:'Unidade principal',address:''}];await ctx.db.prepare('INSERT INTO tenants (id,owner_id,name,payload,revision,status) VALUES (?,?,?,?,1,?)').bind(id,ctx.user.userId,record.name,JSON.stringify(d),'Ativa').run();return {createdTenant:id};}
  if(action==='company-status'){if(!ctx.isSina)throw new AppError('Acesso exclusivo da SINA.',403);if(!['Ativa','Bloqueada'].includes(record.status))throw new AppError('Status inválido.');await ctx.db.prepare('UPDATE tenants SET status=? WHERE id=?').bind(record.status,record.id).run();return {};}
  const d=ctx.data;if(!d[kind]||!Array.isArray(d[kind])||['audit','companies','movements'].includes(kind)&&action!=='stock')throw new AppError('Módulo inválido.');
  const selectedUnit=String(body.selectedUnit||ALL_UNITS);if(!isSelectedUnit(d,selectedUnit))throw new AppError('Selecione uma unidade válida.',400);
@@ -108,9 +108,14 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  if(kind==='settings'){
   if(id!=='brand')throw new AppError('Configuração de empresa inválida.');
   if(!String(next.name||'').trim()||!/^#[\da-f]{6}$/i.test(String(next.color||'')))throw new AppError('Informe o nome e uma cor válida para a marca.');
+  if(next.setupCompleted!==undefined&&typeof next.setupCompleted!=='boolean')throw new AppError('Configuração inicial inválida.');
+  if(next.establishmentType!==undefined&&!['Clínica veterinária','Pet shop','Banho e tosa','Outro'].includes(next.establishmentType))throw new AppError('Tipo de estabelecimento inválido.');
+  if(next.cnpj&&String(next.cnpj).replace(/\D/g,'').length!==14)throw new AppError('O CNPJ deve ter 14 dígitos.');
+  for(const field of ['name','subtitle','address','phone','email','instagram','facebook','website','whatsapp'])if(String(next[field]||'').length>250)throw new AppError('Campo comercial muito longo.');
+  for(const field of ['instagram','facebook','website'])if(next[field]&&!/^https:\/\/[^\s/]+/i.test(String(next[field])))throw new AppError('Use um endereço https válido em '+field+'.');
   if(next.mobileBooking!==undefined&&typeof next.mobileBooking!=='boolean')throw new AppError('Configuração de reservas inválida.');
   if(next.mobileDirectory!==undefined&&typeof next.mobileDirectory!=='boolean')throw new AppError('Configuração de busca inválida.');
-  if(next.mobileDays!==undefined&&(!Array.isArray(next.mobileDays)||next.mobileDays.some((day:unknown)=>!Number.isInteger(day)||Number(day)<0||Number(day)>6)))throw new AppError('Dias de atendimento inválidos.');
+  if(next.mobileDays!==undefined&&(!Array.isArray(next.mobileDays)||new Set(next.mobileDays).size!==next.mobileDays.length||next.mobileDays.some((day:unknown)=>!Number.isInteger(day)||Number(day)<0||Number(day)>6)))throw new AppError('Dias de atendimento inválidos.');
   if(next.mobileBooking&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileOpen||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileClose||'')||next.mobileOpen>=next.mobileClose))throw new AppError('Informe um horário de abertura anterior ao encerramento.');
  }
  if(kind==='blocks'&&(!next.date||!next.time||!next.end||next.end<=next.time))throw new AppError('Informe um intervalo de bloqueio válido.');
