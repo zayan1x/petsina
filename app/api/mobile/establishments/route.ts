@@ -3,6 +3,7 @@ import {firebaseIdentity} from '@/lib/firebase-identity';
 import {accountSnapshot} from '@/lib/mobile-store';
 import type {VetData} from '@/lib/vet-data';
 import {mobileServices,type EstablishmentBooking} from '@/shared/mobile-contract';
+import {recordBelongsToUnit} from '@/lib/unit-scope';
 
 export const dynamic='force-dynamic';
 type EstablishmentRow={id:string;name:string|null;subtitle:string|null;address:string|null;phone:string|null};
@@ -49,11 +50,11 @@ export async function POST(request:Request){
    const data=JSON.parse(tenant.payload) as VetData,b=data.settings[0];
    if(b.mobileBooking!==true)throw new AppError('Este estabelecimento ainda não liberou reservas pelo aplicativo.',409);
    if(!data.units.some(value=>value.active!==false&&value.name===unit))throw new AppError('Selecione uma unidade disponível.',400);
-   if(!data.team.some(value=>value.active!==false&&value.name===professional&&value.role===roleFor(service)))throw new AppError('Selecione um profissional disponível para este cuidado.',400);
+   if(!data.team.some(value=>value.active!==false&&value.name===professional&&value.role===roleFor(service)&&recordBelongsToUnit(data,'team',value,unit)))throw new AppError('Selecione um profissional disponível para esta unidade.',400);
    if(!publicSlots(data,date,professional,unit,service).includes(time))throw new AppError('Este horário não está mais disponível. Escolha outro.',409);
    if(data.appointments.some(value=>value.id===id))return Response.json(await accountSnapshot(request),{headers});
-   if(!data.tutors.some(value=>value.id===tutorId))data.tutors.unshift({id:tutorId,name:account?.name||identity.email.split('@')[0],email:account?.email||identity.email,phone:'',address:'',notes:'Cadastro criado pelo aplicativo',active:true});
-   if(!data.pets.some(value=>value.id===clinicPetId))data.pets.unshift({id:clinicPetId,name:personalPet.name,species:personalPet.species,breed:personalPet.breed,sex:personalPet.sex,birth:personalPet.birth||'',weight:0,color:'',size:'',tutorId,neutered:'',allergies:'',conditions:'',medications:'',behavior:'',microchip:'',photo:''});
+   if(!data.tutors.some(value=>value.id===tutorId))data.tutors.unshift({id:tutorId,name:account?.name||identity.email.split('@')[0],email:account?.email||identity.email,phone:'',address:'',notes:'Cadastro criado pelo aplicativo',active:true,unit});
+   if(!data.pets.some(value=>value.id===clinicPetId))data.pets.unshift({id:clinicPetId,name:personalPet.name,species:personalPet.species,breed:personalPet.breed,sex:personalPet.sex,birth:personalPet.birth||'',weight:0,color:'',size:'',tutorId,neutered:'',allergies:'',conditions:'',medications:'',behavior:'',microchip:'',photo:'',unit});
    data.appointments.unshift({id,petId:clinicPetId,date,time,service,professional,unit,status:'Agendado',duration:30,notes,price:0,source:'PetSINA'});
    data.audit.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),actor:account?.name||identity.email,action:'Criação pelo aplicativo',kind:'appointments',recordId:id,before:null,after:data.appointments[0]});
    const results=await db.batch([
@@ -72,10 +73,11 @@ async function availability(tenantId:string,selection:{service:string;unit:strin
   if(!/^[-\w]{16,64}$/.test(tenantId))throw new AppError('Estabelecimento inválido.',400);
   const tenant=await database().prepare("SELECT id,payload FROM tenants WHERE id=? AND status='Ativa' AND json_extract(payload,'$.settings[0].mobileDirectory')=1").bind(tenantId).first<{id:string;payload:string}>();
   if(!tenant)throw new AppError('Estabelecimento não encontrado.',404);
-  const data=JSON.parse(tenant.payload) as VetData,b=data.settings[0],units=data.units.filter(value=>value.active!==false).map(value=>({id:value.id,name:String(value.name)})),professionals=data.team.filter(value=>value.active!==false&&['Veterinário','Banho e tosa'].includes(value.role)).map(value=>({id:value.id,name:String(value.name),role:String(value.role)}));
+  const data=JSON.parse(tenant.payload) as VetData,b=data.settings[0],units=data.units.filter(value=>value.active!==false).map(value=>({id:value.id,name:String(value.name)}));
   const establishment={id:tenant.id,name:String(b.name||''),subtitle:String(b.subtitle||''),address:String(b.address||''),phone:String(b.phone||'')};
+  const unit=selection.unit||units[0]?.name||'',professionals=data.team.filter(value=>value.active!==false&&['Veterinário','Banho e tosa'].includes(value.role)&&recordBelongsToUnit(data,'team',value,unit)).map(value=>({id:value.id,name:String(value.name),role:String(value.role)}));
   const services=mobileServices.filter(service=>professionals.some(value=>value.role===roleFor(service)));
-  const service=selection.service||services[0]||'',unit=selection.unit||units[0]?.name||'',professional=selection.professional||professionals.find(value=>value.role===roleFor(service))?.name||'';
+  const service=selection.service||services[0]||'',professional=selection.professional||professionals.find(value=>value.role===roleFor(service))?.name||'';
   const valid=services.includes(service)&&units.some(value=>value.name===unit)&&professionals.some(value=>value.name===professional&&value.role===roleFor(service));
   if(b.mobileBooking!==true||!valid)return Response.json({establishment,bookingEnabled:b.mobileBooking===true,units,professionals,services,dates:[]},{headers});
   const dates=Array.from({length:30},(_,index)=>{const day=new Date();day.setUTCHours(12,0,0,0);day.setUTCDate(day.getUTCDate()+index);const date=day.toISOString().slice(0,10);return {date,slots:publicSlots(data,date,professional,unit,service)}}).filter(value=>value.slots.length);
@@ -84,12 +86,12 @@ async function availability(tenantId:string,selection:{service:string;unit:strin
 }
 
 function publicSlots(data:VetData,date:string,professional:string,unit:string,service:string){
- const b=data.settings[0],stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),today=stamp.slice(0,10),candidate=new Date(date+'T12:00:00Z');
+ const b=data.settings[0],schedule=b.unitSchedules?.[unit]||b,stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),today=stamp.slice(0,10),candidate=new Date(date+'T12:00:00Z');
  if(!mobileServices.includes(service)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(candidate.getTime())||candidate.toISOString().slice(0,10)!==date||date<today||candidate.getTime()>Date.now()+90*86400000)return [];
- if(Array.isArray(b.mobileDays)&&!b.mobileDays.includes(candidate.getUTCDay()))return [];
- const toMin=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3)),open=toMin(b.mobileOpen||'09:00'),close=toMin(b.mobileClose||'18:00');
- const unavailable=data.appointments.filter(value=>value.date===date&&value.professional===professional&&!['Cancelado','Faltou'].includes(value.status)).map(value=>[toMin(value.time),toMin(value.time)+Number(value.duration||30)]);
- unavailable.push(...data.blocks.filter(value=>value.date===date&&(value.professional===professional||value.professional==='Todos os profissionais')).map(value=>[toMin(value.time),toMin(value.end)]));
+ if(Array.isArray(schedule.mobileDays)&&!schedule.mobileDays.includes(candidate.getUTCDay()))return [];
+ const toMin=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3)),open=toMin(schedule.mobileOpen||'09:00'),close=toMin(schedule.mobileClose||'18:00');
+ const unavailable=data.appointments.filter(value=>value.unit===unit&&value.date===date&&value.professional===professional&&!['Cancelado','Faltou'].includes(value.status)).map(value=>[toMin(value.time),toMin(value.time)+Number(value.duration||30)]);
+ unavailable.push(...data.blocks.filter(value=>(value.unit||data.units[0]?.name)===unit&&value.date===date&&(value.professional===professional||value.professional==='Todos os profissionais')).map(value=>[toMin(value.time),toMin(value.end)]));
  const result:string[]=[];for(let minute=open;minute+30<=close;minute+=30){const slot=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');if(date===today&&slot<=stamp.slice(11,16))continue;if(!unavailable.some(([start,end])=>minute<end&&minute+30>start))result.push(slot)}return result;
 }
 

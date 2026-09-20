@@ -28,6 +28,10 @@ try{
  let start=await req('/api/clinic',null,owner);assert.equal(start.status,200);assert.equal(start.data.user.isSina,true);const a=start.data.tenantId;
  const snapshot=async(id,cookie=owner)=>(await req('/api/clinic?tenant='+id,null,cookie)).data;
  async function save(id,kind,record){const current=await snapshot(id);const r=await req('/api/clinic',{tenantId:id,revision:current.revision,action:'save',kind,record},owner);assert.equal(r.status,200,JSON.stringify(r.data));return r.data;}
+ const initialUnits=(await snapshot(a)).data.units.map(unit=>unit.name);
+ let unitCurrent=await snapshot(a);let unitWrite=await req('/api/clinic',{tenantId:a,revision:unitCurrent.revision,selectedUnit:initialUnits[0],action:'save',kind:'inventory',record:{id:'unit-isolation-item',name:'Item isolado',category:'Produtos',quantity:1,min:0,cost:1,price:2,batch:'UNIT-1',expiry:'2027-12-31'}},owner);assert.equal(unitWrite.status,200,JSON.stringify(unitWrite.data));
+ unitCurrent=await snapshot(a);const crossUnitWrite=await req('/api/clinic',{tenantId:a,revision:unitCurrent.revision,selectedUnit:initialUnits[1],action:'save',kind:'inventory',record:{id:'unit-isolation-item',name:'Tentativa cruzada'}},owner);assert.equal(crossUnitWrite.status,403,JSON.stringify(crossUnitWrite.data));assert.equal((await snapshot(a)).data.inventory.find(item=>item.id==='unit-isolation-item').unit,initialUnits[0]);
+ console.log('PASS server rejects cross-unit writes and persists unit ownership on operational records.');
  await save(a,'team',{id:'test-shared',name:'Shared Admin',role:'Administrador',email:'shared@example.com',active:true});
  let current=await snapshot(a);const company=await req('/api/clinic',{tenantId:a,revision:current.revision,action:'company',kind:'companies',record:{name:'Isolated B'}},owner);assert.equal(company.status,200);const b=company.data.createdTenant;
  await save(b,'team',{id:'test-shared',name:'Shared Admin',role:'Administrador',email:'shared@example.com',active:true});
