@@ -4,7 +4,7 @@ Esta é a versão inicial funcional do aplicativo web para clínicas veterinári
 
 Agora o projeto também inclui o **PetSINA**, aplicativo para os tutores usarem no Android e no iPhone. Ele reúne pets, agenda, vacinas, histórico e documentos, com a identidade de cada clínica. Seu código está na pasta `mobile`.
 
-O endereço principal abre diretamente o espelho da experiência Android/iPhone. **Conhecer a área do cliente** mostra dados fictícios. O painel da equipe permanece separado em `/clinica`; nele, **Configurações → App PetSINA** permite gerar o código de acesso de um tutor e configurar reservas. A distribuição nas lojas depende das contas da SINA e da assinatura dos aplicativos. O preparo está explicado em `mobile/README.md`.
+O endereço principal abre a landing page do PetSINA e oferece acesso ao login do painel. A prévia da experiência Android/iPhone continua em `/cliente`. O painel da equipe permanece separado em `/clinica`; nele, **Configurações → App PetSINA** permite gerar o código de acesso de um tutor e configurar reservas. A distribuição nas lojas depende das contas da SINA e da assinatura dos aplicativos. O preparo está explicado em `mobile/README.md`.
 
 ## Explorar o aplicativo
 
