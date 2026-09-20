@@ -42,6 +42,20 @@ html[data-crm-theme=dark] .field input,html[data-crm-theme=dark] .field textarea
 html[data-crm-theme=dark] .field input:disabled,html[data-crm-theme=dark] .field textarea:disabled{background:#1b2527;color:#a5b5b1}
 html[data-crm-theme=dark] .upload-box{background:#182426;color:#a7c1b8;border-color:#466057}
 html[data-crm-theme=dark] .app-modal [data-slot=dialog-title],html[data-crm-theme=dark] .locked-module h1,html[data-crm-theme=dark] .plan-card h2,html[data-crm-theme=dark] .plan-price{color:var(--foreground)}
+.subscription-overview{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr);gap:24px;border:1px solid var(--border);border-radius:16px;background:var(--card);padding:28px;margin-top:22px}
+.subscription-overview-main{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.subscription-eyebrow{display:flex;align-items:center;gap:8px;color:var(--brand);font-size:11px;font-weight:800;letter-spacing:1.4px}
+.subscription-overview-main h2{font-size:27px;color:var(--foreground);font-weight:700}
+.subscription-overview-main p{color:#82978b;font-size:13px;line-height:1.6}
+.subscription-overview-main>strong{font-size:24px;color:var(--foreground);margin-top:8px}
+.subscription-overview-main>strong small{font-size:12px;color:#8a9d91;font-weight:400;margin-left:6px}
+.subscription-overview-details{display:grid;gap:1px;align-content:center;border-left:1px solid var(--border);padding-left:28px}
+.subscription-overview-details>div{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid var(--border);font-size:12px}
+.subscription-overview-details>div:last-child{border:0}
+.subscription-overview-details span{color:#83978a}
+.subscription-overview-details b{color:var(--foreground);font-weight:650;text-align:right}
+.subscription-options-title{font-size:18px;font-weight:700;color:var(--foreground);margin:30px auto 0;max-width:900px}
+@media(max-width:767px){.subscription-overview{grid-template-columns:1fr;padding:22px}.subscription-overview-details{border-left:0;border-top:1px solid var(--border);padding:14px 0 0}.subscription-overview-main>strong small{display:block;margin:3px 0 0}}
 html[data-crm-theme=dark] .details-list>div,html[data-crm-theme=dark] .history-entry,html[data-crm-theme=dark] .timeline article:before{border-color:var(--border)}
 html[data-crm-theme=dark] .print-document{background:#fff;color:#31483b}html[data-crm-theme=dark] .print-document *{color:inherit}
 @media(max-width:767px){.theme-toggle{width:34px;height:34px}.topbar-actions{gap:8px}}
