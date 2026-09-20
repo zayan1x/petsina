@@ -3,7 +3,7 @@
   "info": {
     "title": "PetSINA Integration API",
     "version": "1.0.0",
-    "description": "API de consulta para integração entre servidores. Cada chave acessa somente a empresa que a emitiu e os recursos autorizados. A chave completa é exibida uma vez no CRM; guarde-a como segredo no sistema consumidor. Não aceita sessões do CRM, Firebase nem tokens do aplicativo. Limite: 120 consultas por minuto por chave. Todas as listas rejeitam parâmetros desconhecidos ou repetidos. Os nomes e valores de negócio preservam o idioma cadastrado no CRM."
+    "description": "API privada de consulta para integração entre servidores. Cada chave acessa somente a empresa que a emitiu e os recursos autorizados. A chave completa é exibida uma vez no CRM; guarde-a como segredo no sistema consumidor. Os endpoints de dados não aceitam sessões do CRM, Firebase nem tokens do aplicativo. A documentação exige uma sessão autenticada do CRM ou uma chave de integração ativa. Limite: 120 consultas por minuto por chave. Todas as listas rejeitam parâmetros desconhecidos ou repetidos. Os nomes e valores de negócio preservam o idioma cadastrado no CRM."
   },
   "servers": [
     {
@@ -2226,10 +2226,14 @@
     },
     "/openapi.json": {
       "get": {
-        "security": [],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
         "operationId": "getOpenApiSpec",
         "summary": "Obter contrato OpenAPI",
-        "description": "Documento público. Não requer chave de integração.",
+        "description": "Documento privado. Requer uma sessão autenticada do CRM ou uma chave de integração ativa emitida pelo painel.",
         "responses": {
           "200": {
             "description": "Contrato OpenAPI 3.0.3.",

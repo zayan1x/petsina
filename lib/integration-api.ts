@@ -52,7 +52,7 @@ export async function revokeIntegrationKey(ctx:Awaited<ReturnType<typeof integra
  return {ok:true};
 }
 
-async function authenticate(request:Request,resource:IntegrationResource){
+async function authenticate(request:Request,resource?:IntegrationResource){
  const value=request.headers.get('authorization')||'';
  const match=/^Bearer (ps_live_[A-Za-z0-9_-]{32})$/i.exec(value);
  if(!match)throw unauthorized();
@@ -70,9 +70,10 @@ async function authenticate(request:Request,resource:IntegrationResource){
   if(!active)throw unauthorized();
   throw new IntegrationError('rate_limit_exceeded','This key has reached 120 requests per minute. Retry after the indicated delay.',429,{'Retry-After':String(60-instant%60)});
  }
- if(!(JSON.parse(key.scopes) as string[]).includes(resource+':read'))throw new IntegrationError('insufficient_scope','This key does not allow reading '+resource+'.',403);
+ if(resource&&!(JSON.parse(key.scopes) as string[]).includes(resource+':read'))throw new IntegrationError('insufficient_scope','This key does not allow reading '+resource+'.',403);
  return key;
 }
+export async function authorizeIntegrationKey(request:Request){await authenticate(request)}
 
 const stringValue=(record:RecordData,key:string)=>typeof record[key]==='string'?record[key]:'';
 const numberValue=(record:RecordData,key:string)=>Number.isFinite(Number(record[key]))?Number(record[key]):0;

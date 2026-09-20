@@ -71,6 +71,12 @@ try{
  expectStatus(await call('/api/v1/pets',{secret:other.secret}),200);
  console.log('PASS administrator-only same-origin key management, one-time secrets, hash-only storage and cross-clinic revocation protection.');
 
+ expectStatus(await call('/api/v1/openapi.json'),401);
+ expectStatus(await call('/api/v1/openapi.json',{cookie:clinicA.admin}),200);
+ expectStatus(await call('/api/v1/openapi.json',{secret:issued.secret}),200);
+ expectStatus(await call('/openapi.json'),404);
+ console.log('PASS API documentation requires a CRM session or an active panel-issued key and has no public static route.');
+
  for(const options of [{},{cookie:clinicA.admin},{secret:'ps_live_'+newToken()},{secret:newToken()},{headers:{Authorization:'Bearer forged.firebase.token'}},{headers:{Authorization:'Basic abc'}},{headers:{'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'owner@example.com'}}])expectStatus(await call('/api/v1/pets',options),401);
  const petOnly=await create(clinicA.admin,a,['pets:read'],'Pets export');
  expectStatus(await call('/api/v1/pets',{secret:petOnly.secret}),200);
@@ -135,8 +141,9 @@ try{
  const overQuota=await call('/api/integrations/keys',{method:'POST',cookie:clinicA.admin,body:{tenantId:a,action:'create',name:'Over quota',scopes:['pets:read'],expiresInDays:30}});assert.ok([409,429].includes(overQuota.status),JSON.stringify(overQuota.data));
  console.log('PASS immediate revocation, expiry, concurrent persistent rate limit/reset, last use tracking and active-key quota.');
 
- const spec=JSON.parse(readFileSync('public/openapi.json','utf8'));
+ const spec=JSON.parse(readFileSync('lib/integration-openapi.json','utf8'));
  assert.equal(spec.openapi,'3.0.3');
  for(const resource of ['pets','tutors','appointments','units','services'])assert.ok(spec.paths['/'+resource]?.get);
+ assert.deepEqual(spec.paths['/openapi.json'].get.security,[{ApiKeyAuth:[]}]);
  console.log('PASS integration OpenAPI JSON includes every documented resource.');
 }finally{await mf.dispose();}

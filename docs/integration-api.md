@@ -4,7 +4,7 @@ A primeira versão permite consultar os dados da empresa em outros sistemas. A A
 
 Base de produção: `https://petsina-crm.josuefreire922.workers.dev/api/v1`
 
-Contrato OpenAPI: `/api/v1/openapi.json` (fonte: `public/openapi.json`).
+Contrato OpenAPI privado: `/api/v1/openapi.json` (fonte interna: `lib/integration-openapi.json`). Ele só abre com uma sessão autenticada do CRM ou com uma chave de integração ativa.
 
 ## Criar e usar uma chave
 
@@ -21,7 +21,7 @@ curl 'https://petsina-crm.josuefreire922.workers.dev/api/v1/pets?limit=50&page=1
 
 O formato da chave é `ps_live_` seguido por 32 caracteres aleatórios. Chaves não devem aparecer em parâmetros de URL, código de navegador ou aplicativo distribuído. As sessões de login do CRM e do aplicativo não substituem uma chave de integração.
 
-A chave identifica exatamente uma empresa. Parâmetros `tenant` e `tenantId` são rejeitados nos endpoints públicos. A revogação, o vencimento ou o bloqueio da empresa interrompem o acesso.
+A chave identifica exatamente uma empresa. Parâmetros `tenant` e `tenantId` são rejeitados nos endpoints privados. A revogação, o vencimento ou o bloqueio da empresa interrompem o acesso.
 
 ## Recursos e permissões
 
@@ -76,7 +76,7 @@ Para exportar várias páginas, capture `meta.revision` na primeira resposta e e
 
 Cada chave permite até 120 consultas por minuto. O controle fica no banco compartilhado e funciona entre instâncias do serviço. Ao receber `429`, aguarde os segundos indicados em `Retry-After` antes de tentar novamente. Respostas com dados ou erros de autenticação usam `Cache-Control: no-store`.
 
-Os erros da API pública seguem o formato:
+Os erros da API privada seguem o formato:
 
 ```json
 {"error":{"code":"invalid_request","message":"Descrição do problema"}}
