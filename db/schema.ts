@@ -7,6 +7,10 @@ export const pushDevices=sqliteTable('mobile_push_devices',{
 },t=>[index('idx_push_tutor').on(t.tenantId,t.tutorId)]);
 export const platform = sqliteTable('platform',{id:text('id').primaryKey(),ownerId:text('owner_id').notNull()});
 export const tenants = sqliteTable('tenants',{id:text('id').primaryKey(),ownerId:text('owner_id').notNull(),name:text('name').notNull(),payload:text('payload').notNull(),revision:integer('revision').notNull().default(1),status:text('status').notNull().default('Ativa')},t=>[index('idx_tenants_owner').on(t.ownerId)]);
+export const integrationApiKeys=sqliteTable('integration_api_keys',{
+ id:text('id').primaryKey(),tenantId:text('tenant_id').notNull().references(()=>tenants.id),name:text('name').notNull(),prefix:text('prefix').notNull(),tokenHash:text('token_hash').notNull(),scopes:text('scopes').notNull(),
+ createdBy:text('created_by').notNull(),createdAt:integer('created_at').notNull(),expiresAt:integer('expires_at').notNull(),lastUsedAt:integer('last_used_at'),revokedAt:integer('revoked_at'),revokedBy:text('revoked_by'),windowStart:integer('window_start').notNull().default(0),requestCount:integer('request_count').notNull().default(0),
+},t=>[uniqueIndex('idx_integration_token_hash').on(t.tokenHash),index('idx_integration_tenant').on(t.tenantId,t.createdAt)]);
 export const memberships = sqliteTable('memberships',{id:text('id').primaryKey(),tenantId:text('tenant_id').notNull(),email:text('email').notNull(),role:text('role').notNull(),tutorId:text('tutor_id')},t=>[index('idx_memberships_email').on(t.email)]);
 export const mobileAccess = sqliteTable('mobile_access',{
  id:text('id').primaryKey(),tenantId:text('tenant_id').notNull(),tutorId:text('tutor_id').notNull(),

@@ -67,7 +67,7 @@ try{
  const mobileInvite=await req('/api/mobile/access',{action:'invite',tenantId:a,tutorId:'test-tutor'},owner);assert.equal(mobileInvite.status,200);
  assert.equal((await req('/api/mobile',{action:'redeem',code:mobileInvite.data.code,tenantId:b})).status,409);
  const mobile=await req('/api/mobile',{action:'redeem',code:mobileInvite.data.code});assert.equal(mobile.status,200);const mobileHeaders={Authorization:'Bearer '+mobile.data.token};
- const profile={food:'Petisco favorito',activities:'Passear',personality:'Curioso'};
+ const profile={food:'Petisco favorito',activities:'Passear',personality:'Curioso',birth:''};
  const updated=await req('/api/mobile',{action:'pet-profile',petId:'test-pet',preferences:profile},'',mobileHeaders);assert.equal(updated.status,200);assert.deepEqual(updated.data.pets.find(p=>p.id==='test-pet').preferences,profile);
  assert.deepEqual((await req('/api/mobile',null,'',mobileHeaders)).data.pets.find(p=>p.id==='test-pet').preferences,profile);
  assert.equal((await req('/api/mobile',{action:'pet-profile',petId:'not-owned',preferences:profile},'',mobileHeaders)).status,403);

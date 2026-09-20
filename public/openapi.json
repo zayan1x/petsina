@@ -1,0 +1,2711 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PetSINA Integration API",
+    "version": "1.0.0",
+    "description": "API de consulta para integração entre servidores. Cada chave acessa somente a empresa que a emitiu e os recursos autorizados. A chave completa é exibida uma vez no CRM; guarde-a como segredo no sistema consumidor. Não aceita sessões do CRM, Firebase nem tokens do aplicativo. Limite: 120 consultas por minuto por chave. Todas as listas rejeitam parâmetros desconhecidos ou repetidos. Os nomes e valores de negócio preservam o idioma cadastrado no CRM."
+  },
+  "servers": [
+    {
+      "url": "https://petsina-crm.josuefreire922.workers.dev/api/v1",
+      "description": "Produção CRM PetSINA"
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "pets",
+      "description": "Cadastro básico dos pets da empresa. Não inclui fotos ou informações clínicas."
+    },
+    {
+      "name": "tutors",
+      "description": "Dados básicos e contato dos tutores da empresa. Não inclui CPF, endereço ou observações."
+    },
+    {
+      "name": "appointments",
+      "description": "Agendamentos existentes. Datas e horas são locais da agenda da empresa; unit e professional são nomes."
+    },
+    {
+      "name": "units",
+      "description": "Unidades da empresa."
+    },
+    {
+      "name": "services",
+      "description": "Catálogo de tipos de serviço suportados pelo plano. Não representa horários disponíveis, profissionais, habilitação para reservas ou preços. Os tipos consultation, follow-up, vaccination e exam pertencem ao plano Clínico."
+    }
+  ],
+  "paths": {
+    "/pets": {
+      "get": {
+        "tags": [
+          "pets"
+        ],
+        "x-required-scope": "pets:read",
+        "description": "Cadastro básico dos pets da empresa. Não inclui fotos ou informações clínicas. Requer a permissão `pets:read`.",
+        "operationId": "listPets",
+        "summary": "Listar pets",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, começando em 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Quantidade máxima de registros por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "description": "Revisão da empresa obtida na primeira página. Retorna 409 se qualquer dado da empresa mudar. Recomece a exportação para manter uma leitura consistente.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "tutorId",
+            "description": "Identificador exato do tutor.",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada dos registros da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PetList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pets/{id}": {
+      "get": {
+        "tags": [
+          "pets"
+        ],
+        "x-required-scope": "pets:read",
+        "description": "Cadastro básico dos pets da empresa. Não inclui fotos ou informações clínicas. Requer a permissão `pets:read`.",
+        "operationId": "getPet",
+        "summary": "Consultar pets por identificador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do registro dentro da empresa associada à chave.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registro da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PetDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tutors": {
+      "get": {
+        "tags": [
+          "tutors"
+        ],
+        "x-required-scope": "tutors:read",
+        "description": "Dados básicos e contato dos tutores da empresa. Não inclui CPF, endereço ou observações. Requer a permissão `tutors:read`.",
+        "operationId": "listTutors",
+        "summary": "Listar tutors",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, começando em 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Quantidade máxima de registros por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "description": "Revisão da empresa obtida na primeira página. Retorna 409 se qualquer dado da empresa mudar. Recomece a exportação para manter uma leitura consistente.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada dos registros da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tutors/{id}": {
+      "get": {
+        "tags": [
+          "tutors"
+        ],
+        "x-required-scope": "tutors:read",
+        "description": "Dados básicos e contato dos tutores da empresa. Não inclui CPF, endereço ou observações. Requer a permissão `tutors:read`.",
+        "operationId": "getTutor",
+        "summary": "Consultar tutors por identificador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do registro dentro da empresa associada à chave.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registro da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments": {
+      "get": {
+        "tags": [
+          "appointments"
+        ],
+        "x-required-scope": "appointments:read",
+        "description": "Agendamentos existentes. Datas e horas são locais da agenda da empresa; unit e professional são nomes. Requer a permissão `appointments:read`.",
+        "operationId": "listAppointments",
+        "summary": "Listar appointments",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, começando em 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Quantidade máxima de registros por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "description": "Revisão da empresa obtida na primeira página. Retorna 409 se qualquer dado da empresa mudar. Recomece a exportação para manter uma leitura consistente.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "from",
+            "description": "Data inicial inclusiva. Deve existir no calendário.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "query"
+          },
+          {
+            "name": "to",
+            "description": "Data final inclusiva. Deve existir no calendário e ser maior ou igual a from.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "query"
+          },
+          {
+            "name": "petId",
+            "description": "Identificador exato do pet.",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "unit",
+            "description": "Nome exato da unidade.",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "status",
+            "description": "Status exato no CRM.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Agendado",
+                "Confirmado",
+                "Check-in",
+                "Triagem",
+                "Em atendimento",
+                "Concluído",
+                "Cancelado",
+                "Faltou"
+              ]
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada dos registros da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{id}": {
+      "get": {
+        "tags": [
+          "appointments"
+        ],
+        "x-required-scope": "appointments:read",
+        "description": "Agendamentos existentes. Datas e horas são locais da agenda da empresa; unit e professional são nomes. Requer a permissão `appointments:read`.",
+        "operationId": "getAppointment",
+        "summary": "Consultar appointments por identificador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do registro dentro da empresa associada à chave.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registro da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/units": {
+      "get": {
+        "tags": [
+          "units"
+        ],
+        "x-required-scope": "units:read",
+        "description": "Unidades da empresa. Requer a permissão `units:read`.",
+        "operationId": "listUnits",
+        "summary": "Listar units",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, começando em 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Quantidade máxima de registros por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "description": "Revisão da empresa obtida na primeira página. Retorna 409 se qualquer dado da empresa mudar. Recomece a exportação para manter uma leitura consistente.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada dos registros da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/units/{id}": {
+      "get": {
+        "tags": [
+          "units"
+        ],
+        "x-required-scope": "units:read",
+        "description": "Unidades da empresa. Requer a permissão `units:read`.",
+        "operationId": "getUnit",
+        "summary": "Consultar units por identificador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do registro dentro da empresa associada à chave.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registro da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/services": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "x-required-scope": "services:read",
+        "description": "Catálogo de tipos de serviço suportados pelo plano. Não representa horários disponíveis, profissionais, habilitação para reservas ou preços. Os tipos consultation, follow-up, vaccination e exam pertencem ao plano Clínico. Requer a permissão `services:read`.",
+        "operationId": "listServices",
+        "summary": "Listar services",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, começando em 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Quantidade máxima de registros por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "description": "Revisão da empresa obtida na primeira página. Retorna 409 se qualquer dado da empresa mudar. Recomece a exportação para manter uma leitura consistente.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada dos registros da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/services/{id}": {
+      "get": {
+        "tags": [
+          "services"
+        ],
+        "x-required-scope": "services:read",
+        "description": "Catálogo de tipos de serviço suportados pelo plano. Não representa horários disponíveis, profissionais, habilitação para reservas ou preços. Os tipos consultation, follow-up, vaccination e exam pertencem ao plano Clínico. Requer a permissão `services:read`.",
+        "operationId": "getService",
+        "summary": "Consultar services por identificador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do registro dentro da empresa associada à chave.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registro da empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro desconhecido, repetido ou inválido. Parâmetros tenant e tenantId não são permitidos.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, expirada ou revogada.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A chave não permite consultar este recurso ou a empresa está indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso ou registro não encontrado na empresa.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido. Os recursos são somente leitura.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A revisão informada é diferente da revisão atual da empresa. Reinicie a exportação.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de 120 consultas por minuto por chave excedido.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "Segundos a aguardar antes da próxima consulta.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço temporariamente indisponível.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Dados privados não podem ser armazenados em cache.",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "security": [],
+        "operationId": "getOpenApiSpec",
+        "summary": "Obter contrato OpenAPI",
+        "description": "Documento público. Não requer chave de integração.",
+        "responses": {
+          "200": {
+            "description": "Contrato OpenAPI 3.0.3.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ps_live_<32 base64url characters>",
+        "description": "Chave de integração vinculada a uma empresa. A permissão exigida por cada operação é indicada em x-required-scope. Não envie a chave em URLs."
+      }
+    },
+    "schemas": {
+      "Meta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "apiVersion",
+          "tenantId",
+          "revision"
+        ],
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "enum": [
+              "v1"
+            ]
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ListMeta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "apiVersion",
+          "tenantId",
+          "revision",
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ],
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "enum": [
+              "v1"
+            ]
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Código legível por máquina."
+              },
+              "message": {
+                "type": "string",
+                "description": "Descrição do problema."
+              }
+            }
+          }
+        }
+      },
+      "Pet": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "tutorId",
+          "species",
+          "breed",
+          "sex",
+          "birth"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "tutorId": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "species": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "breed": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "sex": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "birth": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          }
+        }
+      },
+      "PetList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pet"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMeta"
+          }
+        }
+      },
+      "PetDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Pet"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Tutor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "email": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          }
+        }
+      },
+      "TutorList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tutor"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMeta"
+          }
+        }
+      },
+      "TutorDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Tutor"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Appointment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "petId",
+          "date",
+          "time",
+          "duration",
+          "service",
+          "professional",
+          "unit",
+          "status",
+          "price",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "petId": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "date": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "time": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "duration": {
+            "type": "number",
+            "description": "Duração em minutos."
+          },
+          "service": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "professional": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "unit": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "status": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "price": {
+            "type": "number",
+            "description": "Preço em reais."
+          },
+          "source": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          }
+        }
+      },
+      "AppointmentList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Appointment"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMeta"
+          }
+        }
+      },
+      "AppointmentDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Appointment"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Unit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "address"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          },
+          "address": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          }
+        }
+      },
+      "UnitList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unit"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMeta"
+          }
+        }
+      },
+      "UnitDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Service": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "consultation",
+              "follow-up",
+              "vaccination",
+              "exam",
+              "grooming",
+              "bath",
+              "haircut",
+              "pet-shop"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Texto; vazio quando não informado."
+          }
+        }
+      },
+      "ServiceList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Service"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMeta"
+          }
+        }
+      },
+      "ServiceDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Service"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      }
+    }
+  }
+}

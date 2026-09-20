@@ -16,6 +16,7 @@
     "deploy:crm": "node scripts/deploy-crm-cloudflare.mjs",
     "preview:iphone": "node scripts/preview-iphone.mjs",
     "test:access": "node --experimental-strip-types scripts/verify-access.mjs",
+    "test:integrations": "npm run check:cloudflare && node --experimental-strip-types scripts/verify-integrations.mjs",
     "test:i18n": "node --experimental-strip-types scripts/verify-i18n.mjs",
     "test:firebase": "node --experimental-strip-types scripts/verify-firebase.mjs",
     "test:free": "npm run check:cloudflare && node --experimental-strip-types scripts/verify-free.mjs",
