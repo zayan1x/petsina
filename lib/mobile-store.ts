@@ -3,6 +3,7 @@ import {firebaseIdentity} from './firebase-identity';
 import type {VetData} from './vet-data';
 import {mobileServices,type MobileSnapshot,type Booking,type PersonalPetInput,type PetPreferences} from '../shared/mobile-contract';
 import {reconcileAccountPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
+import {familyPets,familySnapshot} from './family-care';
 
 const now=()=>Math.floor(Date.now()/1000);
 export const mobileHash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -68,7 +69,8 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  const fallback=identity.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,80)||'Tutor';
  await db.prepare('INSERT INTO mobile_accounts(uid,email,name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email,updated_at=excluded.updated_at').bind(identity.uid,identity.email,fallback,stamp,stamp).run();
  const account=await db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>();
- const pets=(await db.prepare('SELECT id,name,species,breed,sex,photo,food,activities,personality,birth FROM mobile_account_pets WHERE uid=? ORDER BY created_at').bind(identity.uid).all<any>()).results;
+ const pets=await familyPets(identity.uid);
+ const care=await familySnapshot(identity.uid,pets.map(p=>p.id));
  const links=(await db.prepare('SELECT tenant_id,clinic_pet_id,account_pet_id FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid).all<{tenant_id:string;clinic_pet_id:string;account_pet_id:string}>()).results;
  const appointments:MobileSnapshot['appointments']=[];
  for(const tenantId of [...new Set(links.map(link=>link.tenant_id))]){
@@ -77,7 +79,7 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
   for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
  }
  appointments.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[]};
+ return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,ownerUid:p.uid,foodRestrictions:p.food_restrictions,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[],care};
 }
 export async function saveAccountPet(request:Request,input:PersonalPetInput){
  const identity=await firebaseIdentity(request),name=clean(input?.name,80),species=clean(input?.species,30),breed=clean(input?.breed,80),sex=clean(input?.sex,20),photo=clean(input?.photo,500);

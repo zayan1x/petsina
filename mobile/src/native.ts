@@ -1,8 +1,9 @@
-import {translate} from './translations';
+import {translate,localeTag} from './translations';
 import {Platform} from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import {File} from 'expo-file-system';
+import * as SecureStore from 'expo-secure-store';
 import type {MobileSnapshot,Pet,PetDocument} from '../../shared/mobile-contract';
 
 const escape=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -26,14 +27,43 @@ export async function scheduleReminder(id:string,date:string){
  await N.cancelScheduledNotificationAsync('petsina-'+id);
  await N.scheduleNotificationAsync({identifier:'petsina-'+id,content:{title:translate('Você tem um cuidado agendado'),body:translate('Abra o PetSINA para conferir os detalhes.'),sound:'default',data:{careDate:date}},trigger:{type:N.SchedulableTriggerInputTypes.DATE,date:new Date(when),channelId:'cuidados'}});
 }
-export async function clearReminders(){if(Platform.OS!=='web'){const N=await import('expo-notifications');await N.cancelAllScheduledNotificationsAsync();}}
+export async function clearReminders(){if(Platform.OS!=='web'){const N=await import('expo-notifications');await N.cancelAllScheduledNotificationsAsync();await SecureStore.deleteItemAsync(routineOptIn);}}
 export async function reconcileReminders(data:MobileSnapshot){
  if(Platform.OS==='web')return;const N=await import('expo-notifications');
  const valid=new Map([...data.appointments.filter(a=>!['Cancelado','Faltou','Concluído'].includes(a.status)).map(a=>['petsina-'+a.id,a.date+'T'+a.time+':00-03:00'] as const),...data.vaccines.map(v=>['petsina-'+v.id,v.next+'T09:00:00-03:00'] as const)]);
  for(const r of await N.getAllScheduledNotificationsAsync()){
-  if(!r.identifier.startsWith('petsina-'))continue;
+  if(!r.identifier.startsWith('petsina-')||r.identifier.startsWith('petsina-routine-'))continue;
   const date=valid.get(r.identifier),when=date?new Date(date).getTime()-3600000:0;
   if(!date||when<=Date.now())await N.cancelScheduledNotificationAsync(r.identifier);
   else if(r.content.data?.careDate!==date)await scheduleReminder(r.identifier.slice(8),date);
+ }
+}
+const routineOptIn='petsina.routineReminders.v1';
+export async function enableRoutineReminders(data:MobileSnapshot){
+ if(Platform.OS==='web')throw new Error('Daily reminders are available in the installed iPhone or Android app.');
+ const N=await import('expo-notifications');
+ if(Platform.OS==='android')await N.setNotificationChannelAsync('daily-care',{name:'Daily pet care',importance:N.AndroidImportance.DEFAULT});
+ let permission=await N.getPermissionsAsync();if(!permission.granted)permission=await N.requestPermissionsAsync();
+ if(!permission.granted)throw new Error('Allow notifications in your phone settings to receive reminders.');
+ await SecureStore.setItemAsync(routineOptIn,'1');
+ await reconcileRoutineReminders(data);
+}
+export async function reconcileRoutineReminders(data:MobileSnapshot){
+ if(Platform.OS==='web'||await SecureStore.getItemAsync(routineOptIn)!=='1')return;
+ const N=await import('expo-notifications'),scheduled=await N.getAllScheduledNotificationsAsync();
+ const active=new Map((data.care?.routines||[]).filter(r=>r.enabled&&data.pets.some(p=>p.id===r.petId)).map(r=>[r.id,r]));
+ for(const existing of scheduled.filter(r=>r.identifier.startsWith('petsina-routine-'))){
+  const id=existing.identifier.slice('petsina-routine-'.length),routine=active.get(id);
+  const signature=routine?JSON.stringify([routine.kind,routine.time,routine.title,routine.brand,routine.quantity,data.pets.find(p=>p.id===routine.petId)?.name,localeTag()]):'';
+  if(!routine||existing.content.data?.signature!==signature){await N.cancelScheduledNotificationAsync(existing.identifier)}
+  else active.delete(id);
+ }
+ for(const routine of active.values()){
+  const pet=data.pets.find(p=>p.id===routine.petId);if(!pet)continue;
+  const [hour,minute]=routine.time.split(':').map(Number);if(!Number.isInteger(hour)||!Number.isInteger(minute))continue;
+  const signature=JSON.stringify([routine.kind,routine.time,routine.title,routine.brand,routine.quantity,pet.name,localeTag()]);
+  const locale=localeTag(),title=locale==='pt-BR'?'Ei, mãe/pai! 🐾':locale==='es-ES'?'¡Hola, familia! 🐾':'Hey, pet parent! 🐾';
+  const body=routine.kind==='food'?locale==='pt-BR'?`Hora de alimentar ${pet.name}: ${routine.brand}, ${routine.quantity}.`:locale==='es-ES'?`Hora de alimentar a ${pet.name}: ${routine.brand}, ${routine.quantity}.`:`Time to feed ${pet.name}: ${routine.brand}, ${routine.quantity}.`:locale==='pt-BR'?`Hora de brincar com ${pet.name}!`:locale==='es-ES'?`¡Es hora de jugar con ${pet.name}!`:`Time to play with ${pet.name}!`;
+  await N.scheduleNotificationAsync({identifier:'petsina-routine-'+routine.id,content:{title,body,sound:'default',data:{signature,petId:pet.id}},trigger:{type:N.SchedulableTriggerInputTypes.DAILY,hour,minute,channelId:Platform.OS==='android'?'daily-care':undefined}});
  }
 }

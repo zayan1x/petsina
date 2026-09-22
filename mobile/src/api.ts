@@ -29,6 +29,7 @@ export const establishmentAvailability=(tenantId:string,selection?:{service?:str
 export const createEstablishmentBooking=(token:string,record:EstablishmentBooking)=>request<MobileSnapshot>(token,'/establishments',{action:'book',record});
 export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});
 export const savePersonalPet=(token:string,pet:PersonalPetInput)=>request<MobileSnapshot>(token,'',{action:'personal-pet',pet});
+export const saveCare=(token:string,body:unknown)=>request<MobileSnapshot&{invite?:{code:string;expiresAt:number}}>(token,'/care',body);
 export async function uploadPetPhoto(token:string,asset:{uri:string;file?:File|null;fileName?:string|null;mimeType?:string|null}){
  const fresh=await accountToken()||token,form=new FormData();
  if(Platform.OS==='web'&&asset.file)form.append('file',asset.file,asset.file.name);else form.append('file',{uri:asset.uri,name:asset.fileName||'pet.jpg',type:asset.mimeType||'image/jpeg'} as any);

@@ -449,14 +449,82 @@ Escuro|Dark|Oscuro
 Claro|Light|Claro
 Conta, segurança, idioma e aparência|Account, security, language and appearance|Cuenta, seguridad, idioma y apariencia
 Não foi possível salvar suas preferências neste dispositivo.|Unable to save your preferences on this device.|No se pudieron guardar tus preferencias en este dispositivo.
+Rotina|Routine|Rutina
+Memórias|Memories|Recuerdos
+Família|Family|Familia
+Cuidados diários em família|Daily care, together|Cuidados diarios en familia
+Lembretes de alimentação e brincadeiras neste celular. Cada familiar decide se deseja ativá-los.|Food and play reminders on this phone. Each family member chooses whether to enable them.|Recordatorios de comida y juego en este teléfono. Cada familiar decide si desea activarlos.
+Ativar lembretes diários neste celular|Enable daily reminders on this phone|Activar recordatorios diarios en este teléfono
+Rotina de hoje|Today’s routine|Rutina de hoy
+Alimentação|Food|Comida
+Brincadeira|Play|Juego
+Concluído hoje por|Done today by|Completado hoy por
+Marcar como feito hoje|Mark done today|Marcar como hecho hoy
+Remover lembrete|Remove reminder|Eliminar recordatorio
+Nenhuma rotina diária ainda. Adicione um horário de alimentação ou brincadeira abaixo.|No daily routines yet. Add a food or play time below.|Aún no hay rutinas diarias. Agrega una hora de comida o juego.
+Diário de alimentação|Feeding diary|Diario de alimentación
+Restrições alimentares e observações|Food restrictions and notes|Restricciones alimentarias y notas
+Compartilhado com a família. Consulte o veterinário antes de alterar uma dieta prescrita.|Shared with family. Check with your veterinarian before changing a prescribed diet.|Compartido con la familia. Consulta al veterinario antes de cambiar una dieta prescrita.
+Restrições|Restrictions|Restricciones
+Alergias, alimentos a evitar…|Allergies, foods to avoid…|Alergias, alimentos a evitar…
+Salvar restrições|Save restrictions|Guardar restricciones
+Nenhuma registrada.|None recorded.|Ninguna registrada.
+Registrado por|Logged by|Registrado por
+Adicionar lembrete de comida ou brincadeira|Add food or play reminder|Agregar recordatorio de comida o juego
+Nova rotina diária|New daily routine|Nueva rutina diaria
+Nome|Name|Nombre
+Café da manhã|Breakfast|Desayuno
+Hora de brincar|Playtime|Hora de jugar
+Horário (HH:MM)|Time (HH:MM)|Hora (HH:MM)
+Marca da ração|Food brand|Marca del alimento
+Marca e produto|Brand and product|Marca y producto
+Quantidade|Amount|Cantidad
+Observações (opcional)|Notes (optional)|Notas (opcional)
+Detalhes úteis|Useful details|Detalles útiles
+Salvar rotina diária|Save daily routine|Guardar rutina diaria
+Uma linha do tempo de aniversários, banhos e momentos importantes.|A timeline of birthdays, fresh haircuts and all the moments that matter.|Una línea de tiempo de cumpleaños, baños y momentos importantes.
+Nova memória|A new memory|Nuevo recuerdo
+Trocar foto|Change photo|Cambiar foto
+Escolher foto|Choose photo|Elegir foto
+Título|Title|Título
+Um dia especial|A special day|Un día especial
+Data (AAAA-MM-DD)|Date (YYYY-MM-DD)|Fecha (AAAA-MM-DD)
+Aniversário|Birthday|Cumpleaños
+Depois do banho|After grooming|Después del baño
+Marco importante|Milestone|Hito importante
+Outro|Other|Otro
+História (opcional)|Story (optional)|Historia (opcional)
+O que aconteceu?|What happened?|¿Qué pasó?
+Salvar memória|Save memory|Guardar recuerdo
+Adicionar memória|Add a memory|Agregar recuerdo
+Adicionado por|Added by|Agregado por
+Sua primeira memória aparecerá aqui.|Your first memory will appear here.|Tu primer recuerdo aparecerá aquí.
+Cuidar é um trabalho em equipe|Care is a team effort|Cuidar es un trabajo en equipo
+Convide alguém com uma conta PetSINA verificada para acompanhar a rotina e as memórias deste pet e registrar cuidados. Os registros clínicos são separados.|Invite someone with a verified PetSINA account to see this pet’s routine and memories and log care. Clinic records are separate.|Invita a alguien con una cuenta PetSINA verificada a ver la rutina y los recuerdos de esta mascota y registrar cuidados. Los registros clínicos son independientes.
+Responsável principal:|Primary caregiver:|Cuidador principal:
+Você|You|Tú
+Outro familiar|Another family member|Otro familiar
+Remover|Remove|Eliminar
+Convidar cuidador|Invite a caregiver|Invitar cuidador
+Código de uso único · válido por 30 minutos|One-use code · valid for 30 minutes|Código de un solo uso · válido por 30 minutos
+Compartilhar convite|Share invitation|Compartir invitación
+Sair da família deste pet|Leave this pet’s family|Salir de la familia de esta mascota
+Entrar na família de um pet|Join a pet’s family|Unirse a la familia de una mascota
+Peça um código de uso único ao responsável principal. Sua conta precisa estar verificada.|Ask the pet’s primary caregiver for a one-use code. Your account must be verified.|Pide un código de un solo uso al cuidador principal. Tu cuenta debe estar verificada.
+Código do convite|Invitation code|Código de invitación
+Cole o código de 32 caracteres|Paste the 32-character code|Pega el código de 32 caracteres
+Entrar na família|Join family|Unirse a la familia
 `;
 export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
+export const englishSource:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [en,[pt,es]]}));
 let current:Locale='en';
 export const localeTag=()=>localeTags[current];
 export const setCurrentLocale=(locale:Locale)=>{current=locale};
 export function translate(text:string,locale:Locale=current):string{
- if(locale==='pt')return text;
- const key=text.trim().replace(/\s+/g,' '),entry=dictionary[key];
+ const key=text.trim().replace(/\s+/g,' '),source=englishSource[key];
+ if(locale==='pt')return source?text.replace(key,source[0]):text;
+ if(locale==='es'&&source&&key!==source[0])return text.replace(key,source[1]);
+ const entry=dictionary[key];
  if(entry)return text.slice(0,text.indexOf(text.trim()))+entry[locale==='en'?0:1]+text.slice(text.indexOf(text.trim())+text.trim().length);
  const year=key.match(/^(\d+) (ano|anos)$/);if(year)return locale==='en'?year[1]+(year[1]==='1'?' year':' years'):year[1]+(year[1]==='1'?' año':' años');
  const birthday=key.match(/^Faltam (\d+) dias para comemorar\.$/);if(birthday)return locale==='en'?birthday[1]+' days until the celebration.':'Faltan '+birthday[1]+' días para celebrar.';

@@ -1,6 +1,11 @@
 /** Public tutor API. Never expose the administrative tenant payload to the app. */
 export interface PetPreferences {food:string;activities:string;personality:string;birth?:string}
-export interface Pet {id:string;name:string;species:string;breed:string;sex:string;birth:string;weight:number;allergies:string;photo?:string;preferences?:PetPreferences}
+export interface Pet {id:string;name:string;species:string;breed:string;sex:string;birth:string;weight:number;allergies:string;photo?:string;preferences?:PetPreferences;ownerUid?:string;foodRestrictions?:string}
+export interface CareRoutine {id:string;petId:string;kind:'food'|'play';title:string;time:string;brand:string;quantity:string;notes:string;enabled:number}
+export interface CareCompletion {id:string;petId:string;routineId:string;date:string;completedBy:string;completedAt:number;memberName:string}
+export interface PetMemory {id:string;petId:string;creatorUid:string;title:string;kind:'birthday'|'grooming'|'milestone'|'other';note:string;photo:string;date:string;createdAt:number;memberName:string}
+export interface FamilyMember {petId:string;memberUid:string;name:string}
+export interface CareSnapshot {routines:CareRoutine[];completions:CareCompletion[];memories:PetMemory[];family:FamilyMember[]}
 export interface Appointment {id:string;petId:string;date:string;time:string;service:string;professional:string;status:string;unit:string;establishment?:string}
 export interface Vaccine {id:string;petId:string;name:string;date:string;next:string;batch:string;professional:string;crmv:string}
 export interface PetDocument {id:string;petId:string;type:string;date:string;content:string;professional:string;crmv:string;verification:string}
@@ -9,7 +14,7 @@ export interface MobileSnapshot {
  tenantId:string;revision:number;
  clinic:{name:string;subtitle:string;color:string;logo?:string;phone:string;email:string;address:string;instagram?:string;facebook?:string;website?:string;whatsapp?:string;showSina:boolean;bookingEnabled:boolean;clinicalEnabled:boolean};
  tutor:{id:string;name:string;email:string};
- pets:Pet[];appointments:Appointment[];vaccines:Vaccine[];documents:PetDocument[];visits:Visit[];
+ pets:Pet[];appointments:Appointment[];vaccines:Vaccine[];documents:PetDocument[];visits:Visit[];care?:CareSnapshot;
  weights:{id:string;petId:string;date:string;weight:number}[];
  units:{id:string;name:string}[];professionals:{id:string;name:string;role:string}[];
 }

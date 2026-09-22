@@ -2,10 +2,11 @@ import {boundedFormData,getFile,maxUploadBytes,putFile} from '@/lib/file-storage
 import {AppError,database} from '@/lib/vet-store';
 import {mobileContext} from '@/lib/mobile-store';
 import {firebaseIdentity} from '@/lib/firebase-identity';
+import {accessiblePet} from '@/lib/family-care';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){try{
  const key=new URL(request.url).searchParams.get('key')||'';
- if(key.startsWith('accounts/')){const identity=await firebaseIdentity(request);if(!key.startsWith('accounts/'+identity.uid+'/'))throw new AppError('Arquivo não encontrado.',404);const photo='/api/mobile/file?key='+encodeURIComponent(key),owned=await database().prepare('SELECT id FROM mobile_account_pets WHERE uid=? AND photo=?').bind(identity.uid,photo).first();if(!owned)throw new AppError('Arquivo não encontrado.',404);const file=await getFile(key);if(!file)throw new AppError('Arquivo não encontrado.',404);return new Response(file.body,{headers:{'Content-Type':file.httpMetadata?.contentType||'application/octet-stream','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
+ if(key.startsWith('accounts/')){const identity=await firebaseIdentity(request),db=database(),photo='/api/mobile/file?key='+encodeURIComponent(key);const owner=await db.prepare('SELECT id FROM mobile_account_pets WHERE photo=?').bind(photo).first<{id:string}>();const memory=owner?null:await db.prepare('SELECT pet_id AS petId FROM mobile_pet_memories WHERE photo=?').bind(photo).first<{petId:string}>();if(!owner&&!memory)throw new AppError('Arquivo não encontrado.',404);await accessiblePet(identity.uid,owner?.id||memory!.petId);const file=await getFile(key);if(!file)throw new AppError('Arquivo não encontrado.',404);return new Response(file.body,{headers:{'Content-Type':file.httpMetadata?.contentType||'application/octet-stream','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
  const ctx=await mobileContext(request);
  if(!key.startsWith(ctx.tenant.id+'/'))throw new AppError('Arquivo não encontrado.',404);
  const paths=[ctx.data.settings[0]?.logo,...ctx.data.pets.filter(p=>p.tutorId===ctx.tutorId).map(p=>p.photo)].filter(p=>typeof p==='string');

@@ -29,7 +29,13 @@ export async function POST(request:Request){try{
 export async function DELETE(request:Request){try{
  if(new URL(request.url).searchParams.get('action')==='account-links'){
   const identity=await firebaseIdentity(request),db=database();
-  await db.batch([db.prepare('DELETE FROM mobile_push_devices WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_firebase_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_account_pets WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_accounts WHERE uid=?').bind(identity.uid)]);return reply({ok:true});
+  await db.batch([
+   db.prepare('DELETE FROM mobile_care_completions WHERE pet_id IN (SELECT id FROM mobile_account_pets WHERE uid=?) OR completed_by=?').bind(identity.uid,identity.uid),
+   db.prepare('DELETE FROM mobile_pet_memories WHERE pet_id IN (SELECT id FROM mobile_account_pets WHERE uid=?) OR creator_uid=?').bind(identity.uid,identity.uid),
+   db.prepare('DELETE FROM mobile_care_routines WHERE pet_id IN (SELECT id FROM mobile_account_pets WHERE uid=?)').bind(identity.uid),
+   db.prepare('DELETE FROM mobile_family_invites WHERE owner_uid=?').bind(identity.uid),
+   db.prepare('DELETE FROM mobile_pet_family WHERE owner_uid=? OR member_uid=?').bind(identity.uid,identity.uid),
+   db.prepare('DELETE FROM mobile_push_devices WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_firebase_links WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_account_pets WHERE uid=?').bind(identity.uid),db.prepare('DELETE FROM mobile_accounts WHERE uid=?').bind(identity.uid)]);return reply({ok:true});
  }
  const ctx=await mobileContext(request);
  // Deleting access affects this device only; clinical records remain at the clinic.
