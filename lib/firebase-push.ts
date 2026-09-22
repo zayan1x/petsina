@@ -14,7 +14,7 @@ async function accessToken(project:string,email:string,privateKey:string){
 export async function sendCarePush(tenantId:string,tutorId:string){
  const config=env as unknown as Record<string,string>,project=config.FIREBASE_PROJECT_ID,email=config.FIREBASE_CLIENT_EMAIL,key=config.FIREBASE_PRIVATE_KEY;
  if(!project||!email||!key)return {configured:false,sent:0};
- const db=database(),devices=(await db.prepare('SELECT d.token,d.locale FROM mobile_push_devices d JOIN mobile_firebase_links l ON l.uid=d.uid AND l.tenant_id=d.tenant_id AND l.tutor_id=d.tutor_id WHERE d.tenant_id=? AND d.tutor_id=? AND d.updated_at>? LIMIT 20').bind(tenantId,tutorId,Math.floor(Date.now()/1000)-90*86400).all<{token:string;locale:Locale}>()).results;
+ const db=database(),devices=(await db.prepare("SELECT d.token,COALESCE(NULLIF(a.locale,''),d.locale,'en') AS locale FROM mobile_push_devices d JOIN mobile_firebase_links l ON l.uid=d.uid AND l.tenant_id=d.tenant_id AND l.tutor_id=d.tutor_id LEFT JOIN mobile_accounts a ON a.uid=d.uid WHERE d.tenant_id=? AND d.tutor_id=? AND d.updated_at>? LIMIT 20").bind(tenantId,tutorId,Math.floor(Date.now()/1000)-90*86400).all<{token:string;locale:Locale}>()).results;
  if(!devices.length)return {configured:true,sent:0};
  const bearer=await accessToken(project,email,key);let sent=0;
  await Promise.allSettled(devices.map(async device=>{

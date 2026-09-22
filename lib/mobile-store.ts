@@ -69,7 +69,7 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  const identity=await firebaseIdentity(request),db=database(),stamp=now();
  const fallback=identity.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,80)||'Tutor';
  await db.prepare('INSERT INTO mobile_accounts(uid,email,name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email,updated_at=excluded.updated_at').bind(identity.uid,identity.email,fallback,stamp,stamp).run();
- const account=await db.prepare('SELECT name,email,country,area,time_zone AS timeZone FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string;country:string;area:string;timeZone:string}>();
+ const account=await db.prepare('SELECT name,email,country,area,time_zone AS timeZone,locale FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string;country:string;area:string;timeZone:string;locale:'pt'|'en'|'es'}>();
  const pets=await familyPets(identity.uid);
  const care=await familySnapshot(identity.uid,pets.map(p=>p.id));
  const links=(await db.prepare('SELECT tenant_id,clinic_pet_id,account_pet_id FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid).all<{tenant_id:string;clinic_pet_id:string;account_pet_id:string}>()).results;
@@ -80,7 +80,7 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
   for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
  }
  appointments.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email,country:account?.country||'',area:account?.area||'',timeZone:account?.timeZone||''},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,ownerUid:p.uid,foodRestrictions:p.food_restrictions,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[],care};
+ return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email,country:account?.country||'',area:account?.area||'',timeZone:account?.timeZone||'',locale:account?.locale||'en'},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,ownerUid:p.uid,foodRestrictions:p.food_restrictions,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[],care};
 }
 export async function saveAccountRegion(request:Request,country:unknown,area:unknown,timeZone:unknown){
  const identity=await firebaseIdentity(request);
@@ -88,6 +88,16 @@ export async function saveAccountRegion(request:Request,country:unknown,area:unk
  try{new Intl.DateTimeFormat('en',{timeZone}).format()}catch{throw new AppError('Fuso horário inválido.',400)}
  const db=database(),stamp=now();
  await db.prepare('INSERT INTO mobile_accounts(uid,email,name,country,area,time_zone,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET country=excluded.country,area=excluded.area,time_zone=excluded.time_zone,updated_at=excluded.updated_at').bind(identity.uid,identity.email,identity.email.split('@')[0],country,area.trim(),timeZone,stamp,stamp).run();
+ return accountSnapshot(request);
+}
+export async function saveAccountLanguage(request:Request,locale:unknown){
+ const identity=await firebaseIdentity(request);
+ if(!['pt','en','es'].includes(String(locale)))throw new AppError('Select a valid language.',400);
+ const selected=String(locale) as 'pt'|'en'|'es',db=database(),stamp=now();
+ await db.batch([
+  db.prepare('INSERT INTO mobile_accounts(uid,email,name,locale,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET locale=excluded.locale,updated_at=excluded.updated_at').bind(identity.uid,identity.email,identity.email.split('@')[0],selected,stamp,stamp),
+  db.prepare('UPDATE mobile_push_devices SET locale=?,updated_at=? WHERE uid=?').bind(selected,stamp,identity.uid),
+ ]);
  return accountSnapshot(request);
 }
 export async function saveAccountPet(request:Request,input:PersonalPetInput){

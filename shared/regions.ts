@@ -10,6 +10,8 @@ export type CountryCode=(typeof countries)[number][0];
 export const countryCodes=new Set<string>(countries.map(([code])=>code));
 export const isCountry=(value:unknown):value is CountryCode=>typeof value==='string'&&countryCodes.has(value);
 export const countryName=(code:string)=>countries.find(item=>item[0]===code)?.[1]||code;
+export const countryFlag=(code:string)=>isCountry(code)?String.fromCodePoint(...code.split('').map(letter=>127397+letter.charCodeAt(0))):'🌐';
+export const countryLabel=(code:string)=>`${countryFlag(code)} ${countryName(code)}`;
 export const suggestedCountry=(locale:string)=>{const code=locale.split(/[-_]/)[1]?.toUpperCase();return isCountry(code)?code:''};
 export const countryZones=(country:string):string[]=>{
  if(country==='US')return ['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Anchorage','Pacific/Honolulu'];

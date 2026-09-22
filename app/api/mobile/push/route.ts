@@ -12,7 +12,7 @@ export async function POST(request:Request){try{
   if((count?.n||0)>=10)throw new AppError('Limite de dispositivos atingido.',409);
  }
  if(b.action==='remove')await ctx.db.prepare('DELETE FROM mobile_push_devices WHERE token=? AND uid=?').bind(b.token,ctx.access.id).run();
- else if(b.action==='register'){if(!['pt','en','es'].includes(b.locale))throw new AppError('Idioma inválido.');await ctx.db.prepare('INSERT INTO mobile_push_devices (token,uid,tenant_id,tutor_id,updated_at,locale) VALUES (?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET uid=excluded.uid,tenant_id=excluded.tenant_id,tutor_id=excluded.tutor_id,updated_at=excluded.updated_at,locale=excluded.locale').bind(b.token,ctx.access.id,ctx.tenant.id,ctx.tutorId,Math.floor(Date.now()/1000),b.locale).run();}
+ else if(b.action==='register'){if(!['pt','en','es'].includes(b.locale))throw new AppError('Idioma inválido.');const stamp=Math.floor(Date.now()/1000);await ctx.db.batch([ctx.db.prepare('INSERT INTO mobile_push_devices (token,uid,tenant_id,tutor_id,updated_at,locale) VALUES (?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET uid=excluded.uid,tenant_id=excluded.tenant_id,tutor_id=excluded.tutor_id,updated_at=excluded.updated_at,locale=excluded.locale').bind(b.token,ctx.access.id,ctx.tenant.id,ctx.tutorId,stamp,b.locale),ctx.db.prepare('UPDATE mobile_accounts SET locale=?,updated_at=? WHERE uid=?').bind(b.locale,stamp,ctx.access.id)]);}
  else throw new AppError('Operação inválida.');
  return Response.json({ok:true},{headers:{'Cache-Control':'no-store'}});
 }catch(e){return Response.json({error:e instanceof AppError?e.message:'Não foi possível configurar as notificações.'},{status:e instanceof AppError?e.status:503,headers:{'Cache-Control':'no-store'}})}}

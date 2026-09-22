@@ -1,4 +1,4 @@
-import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
+import React,{createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,Platform,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {setCurrentLocale,translate,type Locale} from './translations';
@@ -6,13 +6,14 @@ import {useProfilePreferences} from './profile-preferences';
 export const languageOptions=[{code:'pt' as const,label:'Português',detail:'Brasil'},{code:'en' as const,label:'English',detail:'United States'},{code:'es' as const,label:'Español',detail:'Latinoamérica'}];
 const key='petsina.locale.v1';
 const storage={read:async()=>Platform.OS==='web'?localStorage.getItem(key):SecureStore.getItemAsync(key),write:async(value:string)=>{if(Platform.OS==='web')localStorage.setItem(key,value);else await SecureStore.setItemAsync(key,value)}};
-const LanguageContext=createContext({locale:'en' as Locale,language:'English',setLanguage:(_label:string)=>{},error:''});
+const LanguageContext=createContext({locale:'en' as Locale,language:'English',setLanguage:(_label:string)=>{},setLocale:(_locale:Locale)=>{},error:''});
 export function LanguageProvider({children}:{children:React.ReactNode}){
  const [locale,setLocale]=useState<Locale>('en'),[ready,setReady]=useState(false),[error,setError]=useState(''),writes=useRef(Promise.resolve());
  useEffect(()=>{let active=true;void storage.read().then(value=>{if(active&&['pt','en','es'].includes(value||'')){setCurrentLocale(value as Locale);setLocale(value as Locale)}}).catch(()=>{}).finally(()=>{if(active)setReady(true)});return()=>{active=false}},[]);
- function setLanguage(label:string){const selected=languageOptions.find(option=>option.label===label);if(!selected)return;setCurrentLocale(selected.code);setLocale(selected.code);setError('');writes.current=writes.current.catch(()=>{}).then(async()=>{await storage.write(selected.code);setError('')}).catch(()=>setError('Não foi possível salvar o idioma neste dispositivo. Tente novamente.'))}
+ const saveLocale=useCallback((next:Locale)=>{setCurrentLocale(next);setLocale(next);setError('');writes.current=writes.current.catch(()=>{}).then(async()=>{await storage.write(next);setError('')}).catch(()=>setError('Não foi possível salvar o idioma neste dispositivo. Tente novamente.'))},[]);
+ const setLanguage=useCallback((label:string)=>{const selected=languageOptions.find(option=>option.label===label);if(selected)saveLocale(selected.code)},[saveLocale]);
  if(!ready)return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#eeebff'}}><ActivityIndicator color="#8885ee"/></View>;
- return <LanguageContext.Provider value={{locale,language:languageOptions.find(option=>option.code===locale)!.label,setLanguage,error}}>{children}</LanguageContext.Provider>;
+ return <LanguageContext.Provider value={{locale,language:languageOptions.find(option=>option.code===locale)!.label,setLanguage,setLocale:saveLocale,error}}>{children}</LanguageContext.Provider>;
 }
 export const useLanguage=()=>useContext(LanguageContext);
 const darkInk=new Set(['#25263b','#2e394d','#353548','#38394b','#38574d','#49645b','#555185','#5d5a78','#6a704c','#716f83','#27273f']);

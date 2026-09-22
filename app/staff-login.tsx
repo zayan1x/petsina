@@ -2,7 +2,8 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {ArrowRight,Building2,Eye,EyeOff,KeyRound,LockKeyhole,Mail,PawPrint} from 'lucide-react';
 import {staffEmailCreate,staffEmailLogin,staffFirebaseEnabled,staffGoogleLogin,staffGoogleResult,staffPasswordReset} from './staff-firebase';
-import {countries} from '@/shared/regions';
+import {countries,countryLabel} from '@/shared/regions';
+import {CrmEnglish} from './crm-english';
 
 type LoginMethod='account'|'code';
 const googleIntentKey='petsina.crm.google-intent';
@@ -53,7 +54,7 @@ export default function StaffLogin(){
  function chooseMethod(next:LoginMethod){setMethod(next);setError('');setNotice('')}
 
  const creating=mode==='create';
- return <main className="staff-login-page">
+ return <main className="staff-login-page"><CrmEnglish/>
   <div className="staff-aurora" aria-hidden="true"><i/><i/><i/><i/></div>
   <section className="staff-auth-shell">
    <header className="staff-auth-brand"><span><PawPrint size={19}/></span><b>PetSINA</b><small>CRM <em>por SINA</em></small></header>
@@ -63,7 +64,7 @@ export default function StaffLogin(){
     <p className="staff-auth-lead">{creating?'Um espaço conectado para sua equipe, unidades, clientes e pacientes.':'Acesse o painel da sua clínica e continue cuidando de cada detalhe.'}</p>
 
     {staffFirebaseEnabled&&<>
-     {creating&&<><div className="staff-company-field"><Building2 size={18}/><input aria-label="Nome da clínica ou pet shop" value={companyName} onChange={e=>setCompanyName(e.target.value)} autoComplete="organization" required minLength={2} maxLength={80} placeholder="Nome da clínica ou pet shop"/></div><label className="staff-company-field"><span>País de atendimento</span><select aria-label="País de atendimento" required value={country} onChange={e=>setCountry(e.target.value)} style={{minWidth:0,flex:1,padding:11,borderRadius:12,background:'#fff',color:'#20302c'}}><option value="">Selecione um país</option>{countries.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><div className="staff-company-field"><input aria-label="Estado, província ou região" value={area} onChange={e=>setArea(e.target.value)} maxLength={80} placeholder="Estado, província ou região (opcional)"/></div></>}
+     {creating&&<><div className="staff-company-field"><Building2 size={18}/><input aria-label="Nome da clínica ou pet shop" value={companyName} onChange={e=>setCompanyName(e.target.value)} autoComplete="organization" required minLength={2} maxLength={80} placeholder="Nome da clínica ou pet shop"/></div><label className="staff-company-field"><span>País de atendimento</span><select aria-label="País de atendimento" required value={country} onChange={e=>setCountry(e.target.value)} style={{minWidth:0,flex:1,padding:11,borderRadius:12,background:'#fff',color:'#20302c'}}><option value="">Selecione um país</option>{countries.map(([code])=><option key={code} value={code}>{countryLabel(code)}</option>)}</select></label><div className="staff-company-field"><input aria-label="Estado, província ou região" value={area} onChange={e=>setArea(e.target.value)} maxLength={80} placeholder="Estado, província ou região (opcional)"/></div></>}
      <div className="staff-provider-row">
       <button className="staff-provider" disabled={pending} onClick={()=>void action(async()=>{
        if(creating&&companyName.trim().length<2)throw new Error('Informe o nome da clínica antes de continuar com o Google.');

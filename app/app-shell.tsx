@@ -10,7 +10,8 @@ import {ModuleView} from './modules';
 import {Modals} from './forms';
 import {Btn} from './ui';
 import {ClinicSetup} from './clinic-setup';
-export default function AppShell(){return <ClinicProvider><Shell/></ClinicProvider>}
+import {CrmEnglish} from './crm-english';
+export default function AppShell(){return <ClinicProvider><CrmEnglish/><Shell/></ClinicProvider>}
 function Shell(){const {data,view,navigate,open,user,authenticated,loading,error,reload,tenantId,unit,setUnit,previewRole,setPreviewRole}=useClinic();const [dark,setDark]=useState(false),[setupPreview,setSetupPreview]=useState(false);const brand=data.settings[0];const allowed=sections.filter(s=>roleViews[previewRole]?.includes(s.id)&&(s.id!=='sina'||user?.isSina===true));const name=user?.name||'Gabriel Martins';const initials=name.split(' ').slice(0,2).map((s:string)=>s[0]).join('').toUpperCase();const unitData={...data,appointments:data.appointments.filter(a=>unit==='Todas as unidades'||a.unit===unit)};const clinicalLocked=brand.plan==='Essencial'&&['clinical','vaccines','admissions','documents'].includes(view);const accessDenied=!roleViews[previewRole]?.includes(view)||view==='sina'&&!user?.isSina;
  useEffect(()=>{document.documentElement.style.setProperty('--brand',brand.color);document.title=brand.name+' | Gestão veterinária';},[brand.color,brand.name]);
  useEffect(()=>{const saved=localStorage.getItem('petsina.crm.theme');const enabled=saved?saved==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;setDark(enabled);document.documentElement.dataset.crmTheme=enabled?'dark':'light';return()=>{delete document.documentElement.dataset.crmTheme}},[]);

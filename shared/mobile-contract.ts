@@ -13,7 +13,7 @@ export interface Visit {id:string;petId:string;date:string;professional:string;r
 export interface MobileSnapshot {
  tenantId:string;revision:number;
  clinic:{name:string;subtitle:string;color:string;logo?:string;phone:string;email:string;address:string;instagram?:string;facebook?:string;website?:string;whatsapp?:string;showSina:boolean;bookingEnabled:boolean;clinicalEnabled:boolean};
- tutor:{id:string;name:string;email:string;country?:string;area?:string;timeZone?:string};
+ tutor:{id:string;name:string;email:string;country?:string;area?:string;timeZone?:string;locale?:'pt'|'en'|'es'};
  pets:Pet[];appointments:Appointment[];vaccines:Vaccine[];documents:PetDocument[];visits:Visit[];care?:CareSnapshot;
  weights:{id:string;petId:string;date:string;weight:number}[];
  units:{id:string;name:string}[];professionals:{id:string;name:string;role:string}[];
