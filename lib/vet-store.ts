@@ -37,7 +37,7 @@ export function filtered(ctx:Awaited<ReturnType<typeof context>>){let d=structur
  if(ctx.role==='Estoquista'){d.pets=[];d.tutors=[];d.consultations=[];d.documents=[];d.vaccines=[];d.admissions=[];d.weights=[];d.appointments=[];d.team=[];}
  if(['Recepcionista','Banho e tosa'].includes(ctx.role)){d.consultations=[];d.documents=[];d.weights=[];d.admissions=[];d.pets=d.pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,tutorId:p.tutorId,avatar:p.avatar,photo:p.photo,behavior:p.behavior,unit:p.unit}));}
  if(ctx.role==='Banho e tosa'){d.appointments=d.appointments.filter(a=>/Banho|Tosa/.test(a.service));d.admissions=[];d.vaccines=[];}
- if(ctx.role==='Tutor'){d.pets=d.pets.filter(p=>p.tutorId===ctx.tutorId);d.tutors=d.tutors.filter(t=>t.id===ctx.tutorId);const ids=d.pets.map(p=>p.id);for(const k of ['appointments','weights','vaccines','documents','consultations'])d[k]=d[k].filter(x=>ids.includes(x.petId));d.consultations=d.consultations.filter(x=>x.status==='Finalizado').map(x=>({id:x.id,petId:x.petId,date:x.date,professional:x.professional,reason:x.reason,conduct:x.conduct,status:x.status}));d.inventory=[];d.admissions=[];d.team=d.team.filter(t=>['Veterinário','Banho e tosa'].includes(t.role)).map(t=>({id:t.id,name:t.name,role:t.role}));d.blocks=[];}
+ if(ctx.role==='Tutor'){d.pets=d.pets.filter(p=>p.tutorId===ctx.tutorId);d.tutors=d.tutors.filter(t=>t.id===ctx.tutorId);const ids=d.pets.map(p=>p.id);for(const k of ['appointments','weights','vaccines','documents','consultations'])d[k]=d[k].filter(x=>ids.includes(x.petId));d.documents=d.documents.filter(x=>x.status==='Emitido');d.consultations=d.consultations.filter(x=>x.status==='Finalizado').map(x=>({id:x.id,petId:x.petId,date:x.date,professional:x.professional,reason:x.reason,conduct:x.conduct,status:x.status}));d.inventory=[];d.admissions=[];d.team=d.team.filter(t=>['Veterinário','Banho e tosa'].includes(t.role)).map(t=>({id:t.id,name:t.name,role:t.role}));d.blocks=[];}
  return {...seedDataEmpty(),...d};
 }
 function seedDataEmpty(){return Object.fromEntries(Object.keys(seedData()).map(k=>[k,[]]));}
@@ -93,7 +93,27 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
    const appointment=d.appointments.find(a=>a.id===next.appointmentId);if(appointment){appointment.status='Concluído';if(Number(appointment.price)>0&&!d.transactions.some(t=>t.appointmentId===appointment.id))d.transactions.push({id:crypto.randomUUID(),appointmentId:appointment.id,description:appointment.service,petId:appointment.petId,date:appointment.date,amount:Number(appointment.price),type:'Receita',status:'Pendente',method:'A definir',professional:appointment.professional,unit:appointment.unit});}
   }
  }
- if(kind==='weights'&&(!Number.isFinite(Number(next.weight))||Number(next.weight)<=0))throw new AppError('Informe um peso válido.');
+  if(kind==='weights'&&(!Number.isFinite(Number(next.weight))||Number(next.weight)<=0))throw new AppError('Informe um peso válido.');
+  if(kind==='documents'){
+   if(previous)throw new AppError('Documentos preparados são imutáveis. Prepare uma nova versão para corrigir informações.',409);
+   if(!['Receita simples','Atestado veterinário','Solicitação de exames'].includes(next.type))throw new AppError('Selecione um modelo de documento disponível. Receitas de controle especial devem seguir o fluxo oficial do MAPA.');
+   const filled=(value:unknown)=>typeof value==='string'&&value.trim().length>0;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(next.date||'')))throw new AppError('Informe a data de emissão.');
+   if(!pet||recordUnit(d,'pets',pet)!==next.unit)throw new AppError('O paciente pertence a outra unidade.',403);
+   const guardian=d.tutors.find(t=>t.id===pet.tutorId);
+   if(!guardian||!filled(guardian.name)||!filled(guardian.cpf)||!filled(guardian.address))throw new AppError('Complete nome, CPF e endereço do responsável no cadastro.');
+   if(!filled(pet.name)||!filled(pet.species)||!filled(pet.breed)||!filled(pet.sex)||(!pet.birth&&!filled(next.ageDescription)))throw new AppError('Complete a identificação e idade do paciente no cadastro ou documento.');
+   const veterinarian=d.team.find(t=>t.name===next.professional&&t.role==='Veterinário'&&t.active!==false&&recordBelongsToUnit(d,'team',t,next.unit));
+   if(!veterinarian||!filled(veterinarian.crmv))throw new AppError('Selecione um médico-veterinário ativo nesta unidade e informe o CRMV.');
+   const clinic=d.settings[0],branch=d.units.find(u=>u.name===next.unit);
+   if(!filled(clinic.name)||!filled(branch?.address||clinic.address)||!filled(clinic.phone)||!filled(clinic.email))throw new AppError('Complete nome, endereço, telefone e e-mail do estabelecimento.');
+   if(next.type==='Atestado veterinário'&&['purpose','healthStatus','clinicalFindings','sanitaryMeasures','immunizations'].some(key=>!filled(next[key])))throw new AppError('Complete finalidade, estado de saúde, exame clínico, medidas sanitárias e imunizações.');
+   if(next.type==='Receita simples'){
+    if(!filled(next.clinicalIndication)||!Array.isArray(next.medicines)||next.medicines.length<1||next.medicines.length>20||next.medicines.some((item:Record<string,unknown>)=>['name','concentration','dose','route','frequency','duration','quantity'].some(key=>!filled(item?.[key]))))throw new AppError('Complete a indicação e todos os dados da prescrição.');
+   }
+   if(next.type==='Solicitação de exames'&&['exams','clinicalIndication','sample'].some(key=>!filled(next[key])))throw new AppError('Complete exames, indicação clínica e amostra ou modalidade.');
+   next={...next,patient:{id:pet.id,name:pet.name,species:pet.species,breed:pet.breed,sex:pet.sex,birth:pet.birth,color:pet.color,microchip:pet.microchip,tutorId:pet.tutorId},guardian:{name:guardian.name,cpf:guardian.cpf,address:guardian.address,phone:guardian.phone},issuer:{name:veterinarian.name,crmv:veterinarian.crmv,email:veterinarian.email,phone:clinic.phone,address:branch?.address||clinic.address},establishment:{name:clinic.name,cnpj:clinic.cnpj,crmv:clinic.crmv,address:branch?.address||clinic.address,phone:clinic.phone,email:clinic.email,logo:clinic.logo},verification:crypto.randomUUID(),status:'Preparado para assinatura'};
+  }
  if(kind==='transactions'&&(!Number.isFinite(Number(next.amount))||Number(next.amount)<0||!['Receita','Despesa'].includes(next.type)||!['Pago','Pendente','Cancelado'].includes(next.status)))throw new AppError('Informe valor, tipo e status válidos.');
  if(kind==='vaccines'&&!previous){const item=d.inventory.find(x=>x.id===next.inventoryId);if(!item||item.category!=='Vacinas'||recordUnit(d,'inventory',item)!==next.unit)throw new AppError('Selecione um lote de vacina desta unidade.');if(item.expiry<next.date)throw new AppError('Este lote está vencido na data da aplicação.');if(item.quantity<1)throw new AppError('Este lote está sem estoque.');if(!next.date||!next.next||next.next<=next.date)throw new AppError('A próxima dose deve ser posterior à aplicação.');item.quantity-=1;next={...next,name:item.name,batch:item.batch,expiry:item.expiry,manufacturer:item.manufacturer};d.movements.push({id:crypto.randomUUID(),itemId:item.id,date:TODAY,quantity:-1,reason:'Vacinação',petId:next.petId,professional:next.professional,unit:next.unit});}
  if(kind==='vaccines'&&previous)throw new AppError('Uma aplicação registrada é imutável.');
