@@ -5,6 +5,7 @@ import {seedData,roles,TODAY,stages,services,type VetData} from './vet-data';
 import {addTutorPhotosToClinicSnapshot,reconcileClinicPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
 import {ALL_UNITS,attachSelectedUnit,isSelectedUnit,recordBelongsToUnit,recordUnit,unitScopedKinds} from './unit-scope';
 import {isCountry,countryZones} from '../shared/regions';
+import {documentProfile} from '../shared/document-jurisdictions';
 export class AppError extends Error {constructor(message:string,public status=400){super(message)}}
 export const database=()=>{if(!env.DB)throw new AppError('O armazenamento está indisponível. Tente novamente.',503);return env.DB};
 export async function context(tenantId?:string|null){
@@ -101,19 +102,22 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
    const filled=(value:unknown)=>typeof value==='string'&&value.trim().length>0;
    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(next.date||'')))throw new AppError('Informe a data de emissão.');
    if(!pet||recordUnit(d,'pets',pet)!==next.unit)throw new AppError('O paciente pertence a outra unidade.',403);
-   const guardian=d.tutors.find(t=>t.id===pet.tutorId);
-   if(!guardian||!filled(guardian.name)||!filled(guardian.cpf)||!filled(guardian.address))throw new AppError('Complete nome, CPF e endereço do responsável no cadastro.');
+   const clinic=d.settings[0],country=String(next.country||clinic.country||'BR'),profile=documentProfile(country);
+   const guardian=d.tutors.find(t=>t.id===pet.tutorId),guardianId=guardian?.taxId||guardian?.cpf;
+   if(!guardian||!filled(guardian.name)||!filled(guardian.address)||(!filled(guardian.phone)&&!filled(guardian.email))||(country==='BR'&&!filled(guardianId)))throw new AppError(country==='BR'?'Complete nome, CPF, endereço e contato do responsável no cadastro.':'Complete the animal keeper name, address, and contact details.');
    if(!filled(pet.name)||!filled(pet.species)||!filled(pet.breed)||!filled(pet.sex)||(!pet.birth&&!filled(next.ageDescription)))throw new AppError('Complete a identificação e idade do paciente no cadastro ou documento.');
-   const veterinarian=d.team.find(t=>t.name===next.professional&&t.role==='Veterinário'&&t.active!==false&&recordBelongsToUnit(d,'team',t,next.unit));
-   if(!veterinarian||!filled(veterinarian.crmv))throw new AppError('Selecione um médico-veterinário ativo nesta unidade e informe o CRMV.');
-   const clinic=d.settings[0],branch=d.units.find(u=>u.name===next.unit);
+   const veterinarian=d.team.find(t=>t.name===next.professional&&t.role==='Veterinário'&&t.active!==false&&recordBelongsToUnit(d,'team',t,next.unit)),professionalRegistration=veterinarian?.professionalRegistration||veterinarian?.crmv;
+   if(!veterinarian||!filled(professionalRegistration))throw new AppError(`Select an active veterinarian and enter the ${profile.professionalId}.`);
+   const branch=d.units.find(u=>u.name===next.unit);
    if(!filled(clinic.name)||!filled(branch?.address||clinic.address)||!filled(clinic.phone)||!filled(clinic.email))throw new AppError('Complete nome, endereço, telefone e e-mail do estabelecimento.');
    if(next.type==='Atestado veterinário'&&['purpose','healthStatus','clinicalFindings','sanitaryMeasures','immunizations'].some(key=>!filled(next[key])))throw new AppError('Complete finalidade, estado de saúde, exame clínico, medidas sanitárias e imunizações.');
    if(next.type==='Receita simples'){
-    if(!filled(next.clinicalIndication)||!Array.isArray(next.medicines)||next.medicines.length<1||next.medicines.length>20||next.medicines.some((item:Record<string,unknown>)=>['name','concentration','dose','route','frequency','duration','quantity'].some(key=>!filled(item?.[key]))))throw new AppError('Complete a indicação e todos os dados da prescrição.');
+    if(!filled(next.clinicalIndication)||!Array.isArray(next.medicines)||next.medicines.length<1||next.medicines.length>20||next.medicines.some((item:Record<string,unknown>)=>['name','concentration','form','dose','route','frequency','duration','quantity'].some(key=>!filled(item?.[key]))))throw new AppError('Complete the clinical indication and every prescription field.');
+    if(next.foodProducing==='Sim'&&!filled(next.withdrawalPeriod))throw new AppError('Enter the withdrawal period, including zero days where applicable.');
+    if(!['Não','Sim'].includes(next.foodProducing)||!['Não','Sim'].includes(next.cascadeUse)||!['Não se aplica','Tratamento','Profilaxia','Metafilaxia'].includes(next.antimicrobialUse)||!/^\d{1,2}$/.test(String(next.repeatCount||'0')))throw new AppError('Invalid regulatory prescription details.');
    }
    if(next.type==='Solicitação de exames'&&['exams','clinicalIndication','sample'].some(key=>!filled(next[key])))throw new AppError('Complete exames, indicação clínica e amostra ou modalidade.');
-   next={...next,patient:{id:pet.id,name:pet.name,species:pet.species,breed:pet.breed,sex:pet.sex,birth:pet.birth,color:pet.color,microchip:pet.microchip,tutorId:pet.tutorId},guardian:{name:guardian.name,cpf:guardian.cpf,address:guardian.address,phone:guardian.phone},issuer:{name:veterinarian.name,crmv:veterinarian.crmv,email:veterinarian.email,phone:clinic.phone,address:branch?.address||clinic.address},establishment:{name:clinic.name,cnpj:clinic.cnpj,crmv:clinic.crmv,address:branch?.address||clinic.address,phone:clinic.phone,email:clinic.email,logo:clinic.logo},verification:crypto.randomUUID(),status:'Preparado para assinatura'};
+   next={...next,country,documentLocale:profile.locale,legalAuthority:profile.authority,patient:{id:pet.id,name:pet.name,species:pet.species,breed:pet.breed,sex:pet.sex,birth:pet.birth,color:pet.color,microchip:pet.microchip,tutorId:pet.tutorId},guardian:{name:guardian.name,cpf:guardian.cpf,taxId:guardian.taxId,address:guardian.address,phone:guardian.phone,email:guardian.email},issuer:{name:veterinarian.name,crmv:veterinarian.crmv,professionalRegistration,email:veterinarian.email,phone:clinic.phone,address:branch?.address||clinic.address},establishment:{name:clinic.name,country,cnpj:clinic.cnpj,registrationNumber:clinic.registrationNumber,crmv:clinic.crmv,address:branch?.address||clinic.address,phone:clinic.phone,email:clinic.email,logo:clinic.logo},verification:crypto.randomUUID(),status:'Preparado para assinatura'};
   }
  if(kind==='transactions'&&(!Number.isFinite(Number(next.amount))||Number(next.amount)<0||!['Receita','Despesa'].includes(next.type)||!['Pago','Pendente','Cancelado'].includes(next.status)))throw new AppError('Informe valor, tipo e status válidos.');
  if(kind==='vaccines'&&!previous){const item=d.inventory.find(x=>x.id===next.inventoryId);if(!item||item.category!=='Vacinas'||recordUnit(d,'inventory',item)!==next.unit)throw new AppError('Selecione um lote de vacina desta unidade.');if(item.expiry<next.date)throw new AppError('Este lote está vencido na data da aplicação.');if(item.quantity<1)throw new AppError('Este lote está sem estoque.');if(!next.date||!next.next||next.next<=next.date)throw new AppError('A próxima dose deve ser posterior à aplicação.');item.quantity-=1;next={...next,name:item.name,batch:item.batch,expiry:item.expiry,manufacturer:item.manufacturer};d.movements.push({id:crypto.randomUUID(),itemId:item.id,date:TODAY,quantity:-1,reason:'Vacinação',petId:next.petId,professional:next.professional,unit:next.unit});}
