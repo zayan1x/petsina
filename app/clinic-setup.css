@@ -21,3 +21,4 @@
 [data-crm-theme=dark] .clinic-setup-plan.selected{background:#254c3d;border-color:#7cc5a0}
 [data-crm-theme=dark] .clinic-setup-plan>small,[data-crm-theme=dark] .clinic-setup-plan-price em,[data-crm-theme=dark] .clinic-setup-plan-features{color:#b9cfc2}
 @media(max-width:850px){.clinic-setup{display:block}.clinic-setup-layout{width:100%;min-height:100dvh}.clinic-setup-plan-grid{grid-template-columns:1fr}}
+.clinic-setup-fields select{width:100%;min-height:46px;padding:10px 13px;border:1px solid #d8e5dc;border-radius:10px;background:#f8fbf9;color:#1f3630}.clinic-setup-fields select:focus{outline:2px solid #8bc7ac;outline-offset:1px}

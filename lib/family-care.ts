@@ -2,7 +2,7 @@ import {AppError,database} from './vet-store';
 import {firebaseIdentity} from './firebase-identity';
 
 const stamp=()=>Math.floor(Date.now()/1000);
-const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const today=(timeZone='America/Sao_Paulo')=>new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const clean=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):'';
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
 const secret=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -19,13 +19,14 @@ export async function familyPets(uid:string){return (await database().prepare('S
 export async function familySnapshot(uid:string,petIds:string[]){
  const db=database();if(!petIds.length)return {routines:[],completions:[],memories:[],family:[]};
  const placeholders=petIds.map(()=>'?').join(',');
- const [routines,completions,memories,family]=await Promise.all([
+ const [routines,completions,memories,family,zones]=await Promise.all([
   db.prepare(`SELECT id,pet_id AS petId,kind,title,time,brand,quantity,notes,enabled FROM mobile_care_routines WHERE pet_id IN (${placeholders}) ORDER BY time,title`).bind(...petIds).all(),
   db.prepare(`SELECT c.id,c.pet_id AS petId,c.routine_id AS routineId,c.care_date AS date,c.completed_by AS completedBy,c.completed_at AS completedAt,COALESCE(a.name,'Family member') AS memberName FROM mobile_care_completions c LEFT JOIN mobile_accounts a ON a.uid=c.completed_by WHERE c.pet_id IN (${placeholders}) ORDER BY c.completed_at DESC LIMIT 500`).bind(...petIds).all(),
   db.prepare(`SELECT m.id,m.pet_id AS petId,m.creator_uid AS creatorUid,m.title,m.kind,m.note,m.photo,m.memory_date AS date,m.created_at AS createdAt,COALESCE(a.name,'Family member') AS memberName FROM mobile_pet_memories m LEFT JOIN mobile_accounts a ON a.uid=m.creator_uid WHERE m.pet_id IN (${placeholders}) ORDER BY m.memory_date DESC,m.created_at DESC LIMIT 200`).bind(...petIds).all(),
   db.prepare(`SELECT f.pet_id AS petId,f.member_uid AS memberUid,COALESCE(a.name,'Family member') AS name FROM mobile_pet_family f LEFT JOIN mobile_accounts a ON a.uid=f.member_uid WHERE f.pet_id IN (${placeholders}) ORDER BY f.created_at`).bind(...petIds).all(),
+  db.prepare(`SELECT p.id AS petId,COALESCE(NULLIF(a.time_zone,''),'America/Sao_Paulo') AS timeZone FROM mobile_account_pets p LEFT JOIN mobile_accounts a ON a.uid=p.uid WHERE p.id IN (${placeholders})`).bind(...petIds).all<{petId:string;timeZone:string}>(),
  ]);
- return {routines:routines.results,completions:completions.results,memories:memories.results,family:family.results};
+ return {routines:routines.results,completions:completions.results,memories:memories.results,family:family.results,petTimeZones:Object.fromEntries(zones.results.map(row=>[row.petId,row.timeZone]))};
 }
 export async function familyAction(request:Request,body:any){
  const identity:Identity=await familyIdentity(request),db=database(),action=body?.action;
@@ -41,6 +42,7 @@ export async function familyAction(request:Request,body:any){
   return {ok:true};
  }
  const pet=await accessiblePet(identity.uid,body?.petId,action==='invite'||action==='remove-member'||action==='restrictions');
+ const owner=await db.prepare('SELECT time_zone AS timeZone FROM mobile_accounts WHERE uid=?').bind(pet.uid).first<{timeZone:string}>(),petToday=today(owner?.timeZone||'America/Sao_Paulo');
  if(action==='invite'){
   const code=secret();await db.prepare('INSERT INTO mobile_family_invites(id,pet_id,owner_uid,token_hash,expires_at,created_at) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),pet.id,identity.uid,await hash(code),stamp()+1800,stamp()).run();return {code,expiresAt:stamp()+1800};
  }
@@ -65,12 +67,12 @@ export async function familyAction(request:Request,body:any){
  }
  if(action==='complete'){
   const routine=await db.prepare('SELECT id FROM mobile_care_routines WHERE id=? AND pet_id=? AND enabled=1').bind(body.id,pet.id).first();if(!routine)throw new AppError('Cuidado não encontrado.',404);
-  const result=await db.prepare('INSERT OR IGNORE INTO mobile_care_completions(id,routine_id,pet_id,care_date,completed_by,completed_at) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),body.id,pet.id,today(),identity.uid,stamp()).run();if(!result.meta.changes)throw new AppError('Alguém da família já registrou este cuidado hoje.',409);return {ok:true};
+  const result=await db.prepare('INSERT OR IGNORE INTO mobile_care_completions(id,routine_id,pet_id,care_date,completed_by,completed_at) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),body.id,pet.id,petToday,identity.uid,stamp()).run();if(!result.meta.changes)throw new AppError('Alguém da família já registrou este cuidado hoje.',409);return {ok:true};
  }
  if(action==='memory'){
   const title=clean(body.title,80),kind=clean(body.kind,20),note=clean(body.note,300),date=clean(body.date,10),photo=clean(body.photo,500);
   const parsed=new Date(date+'T12:00:00Z');
-  if(!title||!['birthday','grooming','milestone','other'].includes(kind)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==date||date>today())throw new AppError('Informe título, tipo e uma data válida para a memória.');
+  if(!title||!['birthday','grooming','milestone','other'].includes(kind)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==date||date>petToday)throw new AppError('Informe título, tipo e uma data válida para a memória.');
   const key=new URL(photo,'https://local').searchParams.get('key')||'';
   if(!photo.startsWith('/api/mobile/file?key=')||!key.startsWith('accounts/'+identity.uid+'/'))throw new AppError('Escolha uma foto da sua conta.',403);
   if(!await db.prepare('SELECT 1 AS uploaded FROM uploads WHERE key=?').bind(key).first())throw new AppError('Foto não encontrada.',404);

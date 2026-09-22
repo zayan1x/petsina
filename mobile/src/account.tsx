@@ -5,6 +5,7 @@ import {LocalizedInput as TextInput,LocalizedPressable as Pressable,LocalizedTex
 import {Icon,colors} from './ui';
 import {accountLogin,accountGoogleLogin,accountVerify,accountResendVerification,accountReset,accountLogout,accountDelete} from './firebase';
 import {useProfilePreferences} from './profile-preferences';
+import {CountryPicker} from './region-picker';
 
 function AccountButton({title,onPress,disabled,busy,primary=false}:{title:string;onPress:()=>void;disabled?:boolean;busy?:boolean;primary?:boolean}){
  const dark=useProfilePreferences().preferences.appearance==='dark';
@@ -19,12 +20,12 @@ function GoogleButton({onPress,disabled,busy}:{onPress:()=>void;disabled?:boolea
  return <Pressable accessibilityRole="button" accessibilityLabel="Continuar com Google" accessibilityState={{disabled:!!disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[styles.googleButton,dark&&{backgroundColor:'#202532',borderColor:'#343a49'},{opacity:disabled?.48:pressed?.78:1,transform:[{scale:pressed?.985:1}]}]}>{busy?<ActivityIndicator color="#4285f4"/>:<><View style={styles.googleIcon}><Icon name="logo-google" size={19} color="#4285f4"/></View><Text style={styles.googleText}>Continuar com Google</Text></>}</Pressable>
 }
 
-export function AccountFlow({onReady,onCode,onDemo}:{onReady:(token:string)=>Promise<void>;onCode:()=>void;onDemo:()=>void}){
+export function AccountFlow({onReady,onCode,onDemo}:{onReady:(token:string,country?:string,area?:string)=>Promise<void>;onCode:()=>void;onDemo:()=>void}){
  const dark=useProfilePreferences().preferences.appearance==='dark';
- const [create,setCreate]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[showPassword,setShowPassword]=useState(false),[verify,setVerify]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[remove,setRemove]=useState(false),[focus,setFocus]=useState<'email'|'password'|null>(null);
+ const [create,setCreate]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[country,setCountry]=useState<string>(''),[area,setArea]=useState(''),[showPassword,setShowPassword]=useState(false),[verify,setVerify]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[remove,setRemove]=useState(false),[focus,setFocus]=useState<'email'|'password'|null>(null);
  async function run(action:()=>Promise<void>){if(busy)return;setBusy(true);setMessage('');try{await action()}catch{setMessage('Não foi possível acessar sua conta. Confira os dados e tente novamente.')}finally{setBusy(false)}}
- async function submit(){await accountLogin(email,password,create);const token=await accountVerify();if(token)await onReady(token);else setVerify(true)}
- const valid=!busy&&!!email.trim()&&(create?password.length>=8:!!password.length);
+ async function submit(){await accountLogin(email,password,create);const token=await accountVerify();if(token)await onReady(token,create?country:undefined,area);else setVerify(true)}
+ const valid=!busy&&!!email.trim()&&(create?password.length>=8&&!!country:!!password.length);
  return <KeyboardAvoidingView style={[styles.root,dark&&{backgroundColor:'#10131c'}]} behavior={Platform.OS==='ios'?'padding':undefined}>
   <LinearGradient colors={dark?['#171b27','#10131c','#132125']:['#eee9ff','#fbfaff','#edf8f8']} locations={[0,.58,1]} style={StyleSheet.absoluteFill}/>
   <View pointerEvents="none" style={[styles.topOrb,dark&&{backgroundColor:'#ffffff12'}]}/><View pointerEvents="none" style={[styles.bottomOrb,dark&&{backgroundColor:'#315d6240'}]}/>
@@ -39,11 +40,12 @@ export function AccountFlow({onReady,onCode,onDemo}:{onReady:(token:string)=>Pro
     {verify?<>
      <View style={styles.mailBadge}><Icon name="mail-open-outline" size={27} color={colors.primary}/></View><Text verbatim style={styles.accountEmail}>{email}</Text>
      <Text style={styles.verifyHelp}>O e-mail pode levar alguns minutos. Confira também as pastas Spam e Promoções.</Text>
-     <AccountButton title="Já confirmei meu e-mail" primary busy={busy} disabled={busy} onPress={()=>void run(async()=>{const token=await accountVerify();if(token)await onReady(token);else setMessage('Seu e-mail ainda não foi confirmado.')})}/>
+     <AccountButton title="Já confirmei meu e-mail" primary busy={busy} disabled={busy} onPress={()=>void run(async()=>{const token=await accountVerify();if(token)await onReady(token,create?country:undefined,area);else setMessage('Seu e-mail ainda não foi confirmado.')})}/>
      <AccountButton title="Reenviar e-mail de confirmação" disabled={busy} onPress={()=>void run(async()=>{await accountResendVerification();setMessage('Enviamos um novo e-mail de confirmação.')})}/>
      <AccountButton title="Usar outra conta" disabled={busy} onPress={()=>void run(async()=>{await accountLogout();setVerify(false);setPassword('')})}/><AccountButton title="Excluir esta conta" disabled={busy} onPress={()=>setRemove(true)}/>
     </>:<>
-     <GoogleButton busy={busy} disabled={busy} onPress={()=>void run(async()=>{const token=await accountGoogleLogin();await onReady(token)})}/>
+     {create&&<><CountryPicker value={country} onChange={setCountry}/><TextInput accessibilityLabel="State, province or region" placeholder="State, province or region (optional)" value={area} onChangeText={setArea} maxLength={80} style={styles.inputWrap}/></>}
+     <GoogleButton busy={busy} disabled={busy||create&&!country} onPress={()=>void run(async()=>{const token=await accountGoogleLogin();await onReady(token,create?country:undefined,area)})}/>
      <View style={styles.orRow}><View style={styles.orLine}/><Text style={styles.orText}>OU USE E-MAIL E SENHA</Text><View style={styles.orLine}/></View>
      <View style={[styles.inputWrap,dark&&{backgroundColor:'#202532',borderColor:'#3a4050'},focus==='email'&&styles.inputFocused]}><Icon name="mail-outline" size={19} color={focus==='email'?colors.primary:'#9a98aa'}/><TextInput style={styles.input} placeholder="Seu e-mail" accessibilityLabel="Seu e-mail" autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} onFocus={()=>setFocus('email')} onBlur={()=>setFocus(null)}/></View>
      <View style={[styles.inputWrap,dark&&{backgroundColor:'#202532',borderColor:'#3a4050'},focus==='password'&&styles.inputFocused]}><Icon name="lock-closed-outline" size={19} color={focus==='password'?colors.primary:'#9a98aa'}/><TextInput style={styles.input} placeholder="Senha" accessibilityLabel="Senha" secureTextEntry={!showPassword} autoComplete={create?'new-password':'current-password'} value={password} onChangeText={setPassword} onFocus={()=>setFocus('password')} onBlur={()=>setFocus(null)} onSubmitEditing={()=>valid&&void run(submit)}/><Pressable accessibilityRole="button" accessibilityLabel={showPassword?'Ocultar senha':'Mostrar senha'} hitSlop={10} onPress={()=>setShowPassword(value=>!value)} style={styles.eye}><Icon name={showPassword?'eye-off-outline':'eye-outline'} size={20} color="#8d8b9f"/></Pressable></View>

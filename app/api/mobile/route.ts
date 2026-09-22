@@ -1,7 +1,7 @@
 import {AppError} from '@/lib/vet-store';
 import {firebaseIdentity} from '@/lib/firebase-identity';
 import {database} from '@/lib/vet-store';
-import {mobileContext,mobileSnapshot,redeemAccess,book,slots,savePetPreferences,linkFirebase,accountSnapshot,saveAccountPet,saveAccountPetPreferences} from '@/lib/mobile-store';
+import {mobileContext,mobileSnapshot,redeemAccess,book,slots,savePetPreferences,linkFirebase,accountSnapshot,saveAccountPet,saveAccountPetPreferences,saveAccountRegion} from '@/lib/mobile-store';
 export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(error:unknown)=>reply({error:error instanceof AppError?error.message:'Não foi possível conectar à clínica. Tente novamente.'},error instanceof AppError?error.status:503);
@@ -18,6 +18,7 @@ export async function POST(request:Request){try{
  let body;try{body=JSON.parse(raw)}catch{throw new AppError('Pedido inválido.')}
  if(body.action==='redeem')return reply(await redeemAccess(body.code,body.tenantId));
  if(body.action==='firebase-link')return reply(await linkFirebase(request,body.code,body.tenantId));
+ if(body.action==='account-region')return reply(await saveAccountRegion(request,body.country,body.area,body.timeZone));
  const bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]||'';
  if(bearer.includes('.')&&body.action==='personal-pet')return reply(await saveAccountPet(request,body.pet));
  if(bearer.includes('.')&&body.action==='pet-profile')return reply(await saveAccountPetPreferences(request,body.petId,body.preferences));

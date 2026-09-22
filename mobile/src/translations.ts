@@ -514,6 +514,20 @@ Peça um código de uso único ao responsável principal. Sua conta precisa esta
 Código do convite|Invitation code|Código de invitación
 Cole o código de 32 caracteres|Paste the 32-character code|Pega el código de 32 caracteres
 Entrar na família|Join family|Unirse a la familia
+Buscando em|Searching in|Buscando en
+Onde você mora?|Where do you live?|¿Dónde vives?
+Escolha seu país para mostrarmos clínicas e pet shops da região correta. Você poderá alterar isso depois no perfil.|Choose your country so we can show clinics and pet shops in the right region. You can change this later in your profile.|Elige tu país para mostrar clínicas y tiendas de mascotas de la región correcta. Puedes cambiarlo después en tu perfil.
+País ou região|Country or region|País o región
+Selecione um país|Select a country|Selecciona un país
+Buscar país|Search country|Buscar país
+Estado, província ou região (opcional)|State, province or region (optional)|Estado, provincia o región (opcional)
+Estado, província ou região|State, province or region|Estado, provincia o región
+Ex.: Califórnia, Baviera|e.g. California, Bavaria|Ej.: California, Baviera
+Salvando...|Saving...|Guardando...
+Região atualizada.|Region updated.|Región actualizada.
+Não foi possível atualizar sua região.|Could not update your region.|No se pudo actualizar tu región.
+Salvar região|Save region|Guardar región
+Alterar região|Change region|Cambiar región
 `;
 export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
 export const englishSource:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [en,[pt,es]]}));

@@ -2,6 +2,7 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {ArrowRight,Building2,Eye,EyeOff,KeyRound,LockKeyhole,Mail,PawPrint} from 'lucide-react';
 import {staffEmailCreate,staffEmailLogin,staffFirebaseEnabled,staffGoogleLogin,staffGoogleResult,staffPasswordReset} from './staff-firebase';
+import {countries} from '@/shared/regions';
 
 type LoginMethod='account'|'code';
 const googleIntentKey='petsina.crm.google-intent';
@@ -14,6 +15,8 @@ export default function StaffLogin(){
  const [mode,setMode]=useState<'login'|'create'>('login');
  const [method,setMethod]=useState<LoginMethod>('account');
  const [companyName,setCompanyName]=useState('');
+ const [country,setCountry]=useState('');
+ const [area,setArea]=useState('');
  const [email,setEmail]=useState('');
  const [password,setPassword]=useState('');
  const [showPassword,setShowPassword]=useState(false);
@@ -21,10 +24,10 @@ export default function StaffLogin(){
  const [pending,setPending]=useState(false);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
- useEffect(()=>{const intent=sessionStorage.getItem(googleIntentKey);if(!intent)return;sessionStorage.removeItem(googleIntentKey);let active=true;setPending(true);void staffGoogleResult().then(async token=>{if(!active)return;if(!token)throw new Error('O Google não concluiu o acesso. Tente novamente.');const saved=JSON.parse(intent) as {register:boolean;companyName:string};const response=await fetch('/api/staff/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token,register:saved.register,companyName:saved.companyName})});const result=await response.json() as {error?:string};if(!response.ok)throw new Error(result.error||'Não foi possível entrar.');window.location.replace('/clinica')}).catch(e=>{if(active){setError(e instanceof Error?e.message:'Não foi possível entrar com Google.');setPending(false)}});return()=>{active=false}},[]);
+ useEffect(()=>{const intent=sessionStorage.getItem(googleIntentKey);if(!intent)return;sessionStorage.removeItem(googleIntentKey);let active=true;setPending(true);void staffGoogleResult().then(async token=>{if(!active)return;if(!token)throw new Error('O Google não concluiu o acesso. Tente novamente.');const saved=JSON.parse(intent) as {register:boolean;companyName:string;country:string;area:string};const response=await fetch('/api/staff/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token,register:saved.register,companyName:saved.companyName,country:saved.country,area:saved.area})});const result=await response.json() as {error?:string};if(!response.ok)throw new Error(result.error||'Não foi possível entrar.');window.location.replace('/clinica')}).catch(e=>{if(active){setError(e instanceof Error?e.message:'Não foi possível entrar com Google.');setPending(false)}});return()=>{active=false}},[]);
 
  async function finish(idToken?:string,register=false){
-  const response=await fetch('/api/staff/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(idToken?{idToken,register,companyName}:{code:code.trim()})});
+  const response=await fetch('/api/staff/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(idToken?{idToken,register,companyName,country,area}:{code:code.trim()})});
   const data=await response.json() as {error?:string};
   if(!response.ok)throw new Error(data.error||'Não foi possível entrar.');
   window.location.replace('/clinica');
@@ -37,6 +40,7 @@ export default function StaffLogin(){
   event.preventDefault();
   void action(async()=>{
    if(mode==='login')return finish(await staffEmailLogin(email,password));
+   if(!country)throw new Error('Selecione o país onde sua empresa atende.');
    const created=await staffEmailCreate(email,password);
    if(created.needsVerification){setNotice('Enviamos um link de confirmação. Confirme seu e-mail e toque novamente em Criar minha clínica.');setPending(false);return}
    await finish(created.token,true);
@@ -59,11 +63,12 @@ export default function StaffLogin(){
     <p className="staff-auth-lead">{creating?'Um espaço conectado para sua equipe, unidades, clientes e pacientes.':'Acesse o painel da sua clínica e continue cuidando de cada detalhe.'}</p>
 
     {staffFirebaseEnabled&&<>
-     {creating&&<div className="staff-company-field"><Building2 size={18}/><input aria-label="Nome da clínica ou pet shop" value={companyName} onChange={e=>setCompanyName(e.target.value)} autoComplete="organization" required minLength={2} maxLength={80} placeholder="Nome da clínica ou pet shop"/></div>}
+     {creating&&<><div className="staff-company-field"><Building2 size={18}/><input aria-label="Nome da clínica ou pet shop" value={companyName} onChange={e=>setCompanyName(e.target.value)} autoComplete="organization" required minLength={2} maxLength={80} placeholder="Nome da clínica ou pet shop"/></div><label className="staff-company-field"><span>País de atendimento</span><select aria-label="País de atendimento" required value={country} onChange={e=>setCountry(e.target.value)} style={{minWidth:0,flex:1,padding:11,borderRadius:12,background:'#fff',color:'#20302c'}}><option value="">Selecione um país</option>{countries.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><div className="staff-company-field"><input aria-label="Estado, província ou região" value={area} onChange={e=>setArea(e.target.value)} maxLength={80} placeholder="Estado, província ou região (opcional)"/></div></>}
      <div className="staff-provider-row">
       <button className="staff-provider" disabled={pending} onClick={()=>void action(async()=>{
        if(creating&&companyName.trim().length<2)throw new Error('Informe o nome da clínica antes de continuar com o Google.');
-       sessionStorage.setItem(googleIntentKey,JSON.stringify({register:creating,companyName:companyName.trim()}));
+       if(creating&&!country)throw new Error('Selecione o país onde sua empresa atende.');
+       sessionStorage.setItem(googleIntentKey,JSON.stringify({register:creating,companyName:companyName.trim(),country,area:area.trim()}));
        try{await staffGoogleLogin()}catch(e){sessionStorage.removeItem(googleIntentKey);throw e}
       })}><GoogleMark/><span>{creating?'Criar com Google':'Google'}</span></button>
       {!creating&&<button className={`staff-provider ${method==='code'?'active':''}`} disabled={pending} onClick={()=>chooseMethod(method==='code'?'account':'code')}><KeyRound size={18}/><span>Código de acesso</span></button>}
@@ -74,7 +79,7 @@ export default function StaffLogin(){
       <form className="staff-account-form" onSubmit={submitAccount}>
        <label className="staff-glass-field" htmlFor="staff-email"><Mail size={19}/><input id="staff-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required placeholder="E-mail profissional"/></label>
        <label className="staff-glass-field" htmlFor="staff-password"><LockKeyhole size={19}/><input id="staff-password" type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={creating?'new-password':'current-password'} minLength={6} required placeholder={creating?'Crie uma senha':'Sua senha'}/><button type="button" aria-label={showPassword?'Ocultar senha':'Mostrar senha'} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={19}/>:<Eye size={19}/>}</button></label>
-       <button className="staff-primary-action" disabled={pending||!email.trim()||password.length<6||creating&&companyName.trim().length<2} type="submit"><span>{pending?'Aguarde...':creating?'Criar minha clínica':'Entrar no painel'}</span><ArrowRight size={19}/></button>
+       <button className="staff-primary-action" disabled={pending||!email.trim()||password.length<6||creating&&(companyName.trim().length<2||!country)} type="submit"><span>{pending?'Aguarde...':creating?'Criar minha clínica':'Entrar no painel'}</span><ArrowRight size={19}/></button>
        {!creating&&<button className="staff-reset" type="button" disabled={pending} onClick={()=>void action(async()=>{if(!email.trim())throw new Error('Digite seu e-mail para recuperar a senha.');await staffPasswordReset(email);setNotice('Enviamos as instruções de recuperação para seu e-mail.');setPending(false)})}>Esqueci minha senha</button>}
       </form>
      </>}

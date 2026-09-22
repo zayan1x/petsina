@@ -7,18 +7,20 @@ import {ApiError,createEstablishmentBooking,establishmentAvailability,photoSourc
 import {localeTag,translate} from './translations';
 import {Action,Card,Chip,colors,Empty,Icon,PetFace,s} from './ui';
 import {useProfilePreferences} from './profile-preferences';
+import {countryName} from '../../shared/regions';
 
-export function EstablishmentSearch({selected,onSelect,purpose='connect',onBook}:{selected:Establishment|null;onSelect:(value:Establishment|null)=>void;purpose?:'connect'|'book';onBook?:(establishment:Establishment)=>void}){
+export function EstablishmentSearch({selected,onSelect,purpose='connect',onBook,country='BR'}:{selected:Establishment|null;onSelect:(value:Establishment|null)=>void;purpose?:'connect'|'book';onBook?:(establishment:Establishment)=>void;country?:string}){
  const dark=useProfilePreferences().preferences.appearance==='dark',{locale}=useLanguage();
  const [query,setQuery]=useState(''),[results,setResults]=useState<Establishment[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState('');
  const normalized=query.trim().toLocaleLowerCase();
  const visibleResults=useMemo(()=>results.filter(item=>[item.name,item.subtitle,item.address].some(value=>value?.toLocaleLowerCase().includes(normalized))),[results,normalized]);
  useEffect(()=>{let active=true;setError('');setLoading(false);if(!query.trim()){setResults([]);return}setLoading(true);
-  const timer=setTimeout(()=>{void searchEstablishments(query.trim()).then(value=>{if(active)setResults(value.establishments)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)})},140);
+  const timer=setTimeout(()=>{void searchEstablishments(query.trim(),country).then(value=>{if(active)setResults(value.establishments)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)})},140);
   return()=>{active=false;clearTimeout(timer)};
- },[query]);
+ },[query,country]);
  return <View style={{gap:12}}>
   <Text style={d.label}>{purpose==='book'?'Onde você quer cuidar?':'Encontre sua clínica ou pet shop'}</Text>
+  <Text style={d.hint}>Searching in {countryName(country)}.</Text>
   <View style={[d.search,dark&&{backgroundColor:'#202532'}]}><Icon name="search-outline" color={colors.muted} size={20}/><TextInput accessibilityLabel="Pesquisar estabelecimento" placeholder={purpose==='book'?'Nome, bairro ou cidade':'Nome do estabelecimento'} placeholderTextColor="#989aaa" value={query} maxLength={80} onChangeText={value=>{setQuery(value);onSelect(null)}} style={d.input}/>{loading&&<ActivityIndicator size="small" color={colors.primary}/>}</View>
   {error?<Text accessibilityLiveRegion="polite" style={d.hint}>{error}</Text>:!loading&&query.trim().length>=1&&!visibleResults.length?<Text style={d.hint}>Nenhum estabelecimento encontrado. Tente outro nome ou use o código da clínica.</Text>:null}
   {visibleResults.map((item,index)=><AnimatedEstablishment key={query+'-'+item.id} item={item} index={index} query={query.trim()} dark={dark} selected={selected?.id===item.id} onPress={()=>onSelect(item)}/>)}
@@ -34,11 +36,11 @@ function AnimatedEstablishment({item,index,query,dark,selected,onPress}:{item:Es
 
 function HighlightedName({value,query,light=false}:{value:string;query:string;light?:boolean}){const start=value.toLocaleLowerCase().indexOf(query.toLocaleLowerCase()),style=[d.name,light&&d.darkSelectedText];if(start<0)return <Text verbatim style={style}>{value}</Text>;return <Text verbatim style={style}>{value.slice(0,start)}<Text verbatim style={[d.match,light&&{color:'#c9c5ff'}]}>{value.slice(start,start+query.length)}</Text>{value.slice(start+query.length)}</Text>}
 
-export function EstablishmentDirectory({currentTenantId,token,pets,onBook,onDone,onError}:{currentTenantId:string;token:string|null;pets:Pet[];onBook:()=>void;onDone:(value:MobileSnapshot)=>void;onError:(error:unknown)=>void}){
+export function EstablishmentDirectory({currentTenantId,country,token,pets,onBook,onDone,onError}:{currentTenantId:string;country:string;token:string|null;pets:Pet[];onBook:()=>void;onDone:(value:MobileSnapshot)=>void;onError:(error:unknown)=>void}){
  const dark=useProfilePreferences().preferences.appearance==='dark';
  const [selected,setSelected]=useState<Establishment|null>(null),[preview,setPreview]=useState<Establishment|null>(null);
  if(preview)return <ExternalBooking establishment={preview} token={token} pets={pets} onBack={()=>setPreview(null)} onDone={onDone} onError={onError}/>;
- return <View style={{gap:17}}><View style={[d.hero,dark&&{backgroundColor:'#1d3439'}]}><View style={d.heroIcon}><Icon name="location-outline" color={colors.primary} size={25}/></View><Text style={d.heroTitle}>Encontre o próximo cuidado.</Text><Text style={d.heroBody}>Busque por nome, bairro ou cidade e reserve diretamente nos horários liberados pela empresa.</Text></View><EstablishmentSearch purpose="book" selected={selected} onSelect={setSelected} onBook={establishment=>establishment.id===currentTenantId||currentTenantId==='demo'&&establishment.name.toLocaleLowerCase()==='petvia'?onBook():setPreview(establishment)}/></View>
+ return <View style={{gap:17}}><View style={[d.hero,dark&&{backgroundColor:'#1d3439'}]}><View style={d.heroIcon}><Icon name="location-outline" color={colors.primary} size={25}/></View><Text style={d.heroTitle}>Encontre o próximo cuidado.</Text><Text style={d.heroBody}>Busque por nome, bairro ou cidade e reserve diretamente nos horários liberados pela empresa.</Text></View><EstablishmentSearch purpose="book" country={country} selected={selected} onSelect={setSelected} onBook={establishment=>establishment.id===currentTenantId||currentTenantId==='demo'&&establishment.name.toLocaleLowerCase()==='petvia'?onBook():setPreview(establishment)}/></View>
 }
 
 function ExternalBooking({establishment,token,pets,onBack,onDone,onError}:{establishment:Establishment;token:string|null;pets:Pet[];onBack:()=>void;onDone:(value:MobileSnapshot)=>void;onError:(error:unknown)=>void}){

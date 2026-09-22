@@ -30,7 +30,7 @@ export const mobilePetPreferences=sqliteTable('mobile_pet_preferences',{
  food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),birth:text('birth').notNull().default(''),
 },t=>[primaryKey({columns:[t.tenantId,t.tutorId,t.petId]})]);
 export const mobileAccounts=sqliteTable('mobile_accounts',{
- uid:text('uid').primaryKey(),email:text('email').notNull(),name:text('name').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
+ uid:text('uid').primaryKey(),email:text('email').notNull(),name:text('name').notNull().default(''),country:text('country').notNull().default(''),area:text('area').notNull().default(''),timeZone:text('time_zone').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
 });
 export const mobileAccountPets=sqliteTable('mobile_account_pets',{
  id:text('id').primaryKey(),uid:text('uid').notNull(),name:text('name').notNull(),species:text('species').notNull(),breed:text('breed').notNull(),sex:text('sex').notNull(),photo:text('photo').notNull().default(''),food:text('food').notNull().default(''),activities:text('activities').notNull().default(''),personality:text('personality').notNull().default(''),birth:text('birth').notNull().default(''),foodRestrictions:text('food_restrictions').notNull().default(''),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),

@@ -4,6 +4,7 @@ import {getChatGPTUser,usesStandaloneAuth} from '@/app/chatgpt-auth';
 import {seedData,roles,TODAY,stages,services,type VetData} from './vet-data';
 import {addTutorPhotosToClinicSnapshot,reconcileClinicPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
 import {ALL_UNITS,attachSelectedUnit,isSelectedUnit,recordBelongsToUnit,recordUnit,unitScopedKinds} from './unit-scope';
+import {isCountry,countryZones} from '../shared/regions';
 export class AppError extends Error {constructor(message:string,public status=400){super(message)}}
 export const database=()=>{if(!env.DB)throw new AppError('O armazenamento está indisponível. Tente novamente.',503);return env.DB};
 export async function context(tenantId?:string|null){
@@ -130,7 +131,10 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   if(!String(next.name||'').trim()||!/^#[\da-f]{6}$/i.test(String(next.color||'')))throw new AppError('Informe o nome e uma cor válida para a marca.');
   if(next.setupCompleted!==undefined&&typeof next.setupCompleted!=='boolean')throw new AppError('Configuração inicial inválida.');
   if(next.establishmentType!==undefined&&!['Clínica veterinária','Pet shop','Banho e tosa','Outro'].includes(next.establishmentType))throw new AppError('Tipo de estabelecimento inválido.');
-  if(next.cnpj&&String(next.cnpj).replace(/\D/g,'').length!==14)throw new AppError('O CNPJ deve ter 14 dígitos.');
+  if(!isCountry(next.country||'BR')||String(next.area||'').length>80||String(next.registrationNumber||'').length>80)throw new AppError('Selecione um país e uma região válidos.');
+  if(!countryZones(next.country||'BR').includes(next.timeZone||'America/Sao_Paulo'))next.timeZone=countryZones(next.country||'BR')[0];
+  if((next.country||'BR')!=='BR')next.cnpj='';
+  if((next.country||'BR')==='BR'&&next.cnpj&&String(next.cnpj).replace(/\D/g,'').length!==14)throw new AppError('O CNPJ deve ter 14 dígitos.');
   for(const field of ['name','subtitle','address','phone','email','instagram','facebook','website','whatsapp'])if(String(next[field]||'').length>250)throw new AppError('Campo comercial muito longo.');
   for(const field of ['instagram','facebook','website'])if(next[field]&&!/^https:\/\/[^\s/]+/i.test(String(next[field])))throw new AppError('Use um endereço https válido em '+field+'.');
   if(next.mobileBooking!==undefined&&typeof next.mobileBooking!=='boolean')throw new AppError('Configuração de reservas inválida.');

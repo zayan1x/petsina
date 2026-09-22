@@ -4,6 +4,7 @@ import {accountSnapshot} from '@/lib/mobile-store';
 import type {VetData} from '@/lib/vet-data';
 import {mobileServices,type EstablishmentBooking} from '@/shared/mobile-contract';
 import {recordBelongsToUnit} from '@/lib/unit-scope';
+import {isCountry} from '@/shared/regions';
 
 export const dynamic='force-dynamic';
 type EstablishmentRow={id:string;name:string|null;subtitle:string|null;address:string|null;phone:string|null};
@@ -13,8 +14,9 @@ const clean=(value:unknown,max:number)=>typeof value==='string'?value.trim().sli
 const roleFor=(service:string)=>/Banho|Tosa|Pet shop/.test(service)?'Banho e tosa':'Veterinário';
 
 export async function GET(request:Request){
- const url=new URL(request.url),tenantId=url.searchParams.get('tenantId')?.trim()||'',q=url.searchParams.get('q')?.trim()||'';
+ const url=new URL(request.url),tenantId=url.searchParams.get('tenantId')?.trim()||'',q=url.searchParams.get('q')?.trim()||'',country=url.searchParams.get('country')||'BR';
  if(tenantId)return availability(tenantId,{service:url.searchParams.get('service')||'',unit:url.searchParams.get('unit')||'',professional:url.searchParams.get('professional')||''});
+ if(!isCountry(country))return Response.json({error:'Selecione um país válido.'},{status:400,headers});
  if(q.length<1||q.length>80)return Response.json({establishments:[]},{headers});
  try{
   const result=await database().prepare(`SELECT id,
@@ -23,10 +25,11 @@ export async function GET(request:Request){
    json_extract(payload,'$.settings[0].address') AS address,
    json_extract(payload,'$.settings[0].phone') AS phone
    FROM tenants WHERE status='Ativa' AND json_extract(payload,'$.settings[0].mobileDirectory')=1
+   AND COALESCE(NULLIF(json_extract(payload,'$.settings[0].country'),''),'BR')=?
    AND (instr(lower(json_extract(payload,'$.settings[0].name')),lower(?))>0
     OR instr(lower(json_extract(payload,'$.settings[0].subtitle')),lower(?))>0
     OR instr(lower(json_extract(payload,'$.settings[0].address')),lower(?))>0)
-   ORDER BY name LIMIT 12`).bind(q,q,q).all();
+   ORDER BY name LIMIT 12`).bind(country,q,q,q).all();
   return Response.json({establishments:(result.results as unknown as EstablishmentRow[]).map(r=>({id:r.id,name:r.name||'',subtitle:r.subtitle||'',address:r.address||'',phone:r.phone||''}))},{headers});
  }catch(e){return failure(e,'Não foi possível buscar estabelecimentos.');}
 }
@@ -80,13 +83,14 @@ async function availability(tenantId:string,selection:{service:string;unit:strin
   const service=selection.service||services[0]||'',professional=selection.professional||professionals.find(value=>value.role===roleFor(service))?.name||'';
   const valid=services.includes(service)&&units.some(value=>value.name===unit)&&professionals.some(value=>value.name===professional&&value.role===roleFor(service));
   if(b.mobileBooking!==true||!valid)return Response.json({establishment,bookingEnabled:b.mobileBooking===true,units,professionals,services,dates:[]},{headers});
-  const dates=Array.from({length:30},(_,index)=>{const day=new Date();day.setUTCHours(12,0,0,0);day.setUTCDate(day.getUTCDate()+index);const date=day.toISOString().slice(0,10);return {date,slots:publicSlots(data,date,professional,unit,service)}}).filter(value=>value.slots.length);
+  const zone=String(b.timeZone||'America/Sao_Paulo'),localToday=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const dates=Array.from({length:30},(_,index)=>{const day=new Date(localToday+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+index);const date=day.toISOString().slice(0,10);return {date,slots:publicSlots(data,date,professional,unit,service)}}).filter(value=>value.slots.length);
   return Response.json({establishment,bookingEnabled:true,units,professionals,services,dates},{headers});
  }catch(e){return failure(e,'Não foi possível consultar a agenda.');}
 }
 
 function publicSlots(data:VetData,date:string,professional:string,unit:string,service:string){
- const b=data.settings[0],schedule=b.unitSchedules?.[unit]||b,stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),today=stamp.slice(0,10),candidate=new Date(date+'T12:00:00Z');
+ const b=data.settings[0],schedule=b.unitSchedules?.[unit]||b,stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:String(b.timeZone||'America/Sao_Paulo'),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),today=stamp.slice(0,10),candidate=new Date(date+'T12:00:00Z');
  if(!mobileServices.includes(service)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(candidate.getTime())||candidate.toISOString().slice(0,10)!==date||date<today||candidate.getTime()>Date.now()+90*86400000)return [];
  if(Array.isArray(schedule.mobileDays)&&!schedule.mobileDays.includes(candidate.getUTCDay()))return [];
  const toMin=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3)),open=toMin(schedule.mobileOpen||'09:00'),close=toMin(schedule.mobileClose||'18:00');

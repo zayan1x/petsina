@@ -2,6 +2,7 @@ import {env} from 'cloudflare:workers';
 import {newToken,tokenHash,validToken,cookieToken} from './opaque-token';
 import {verifyFirebaseToken} from './firebase-token';
 import {seedData} from './vet-data';
+import {isCountry,countryZones} from '../shared/regions';
 export const staffCookie='__Host-petsina_staff';
 const localCookie='petsina_staff_local',sessionSeconds=7*24*60*60;
 export class StaffAuthError extends Error{constructor(message:string,public status=400){super(message)}}
@@ -32,7 +33,7 @@ export async function redeemStaffCode(code:unknown){
  if(!result)throw new StaffAuthError('Código inválido, expirado ou já utilizado.',401);
  return token;
 }
-export async function firebaseStaffSession(idToken:unknown,registration?:{companyName?:unknown}){
+export async function firebaseStaffSession(idToken:unknown,registration?:{companyName?:unknown;country?:unknown;area?:unknown}){
  if(typeof idToken!=='string')throw new StaffAuthError('Entre com sua conta novamente.',401);
  const identity=await verifyFirebaseToken(idToken,env.FIREBASE_PROJECT_ID||'');
  if(!identity)throw new StaffAuthError('Confirme seu e-mail antes de entrar no painel.',401);
@@ -44,9 +45,10 @@ export async function firebaseStaffSession(idToken:unknown,registration?:{compan
   if(!member&&registration){
    const companyName=typeof registration.companyName==='string'?registration.companyName.trim():'';
    if(companyName.length<2||companyName.length>80)throw new StaffAuthError('Informe o nome da clínica ou pet shop.',400);
+   if(!isCountry(registration.country)||typeof registration.area!=='string'||registration.area.trim().length>80)throw new StaffAuthError('Selecione um país e uma região válidos.',400);
    const tenantId='clinic:'+identity.uid,data=seedData();
    for(const key of Object.keys(data))if(!['settings','plans','units'].includes(key))data[key]=[];
-   data.settings[0]={...data.settings[0],name:companyName,email,address:'',phone:'',cnpj:'',logo:'',subtitle:'',domain:'',mobileBooking:false,mobileDirectory:false,setupCompleted:false};
+   data.settings[0]={...data.settings[0],name:companyName,country:registration.country,area:registration.area.trim(),timeZone:countryZones(registration.country)[0],email,address:'',phone:'',cnpj:'',logo:'',subtitle:'',domain:'',mobileBooking:false,mobileDirectory:false,setupCompleted:false};
    data.units=[{id:'u1',name:'Unidade principal',address:'',active:true}];
    data.team=[{id:'owner',name:email.split('@')[0],role:'Administrador',email,active:true}];
    await db().batch([

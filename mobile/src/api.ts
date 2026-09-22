@@ -24,7 +24,7 @@ export async function request<T>(token:string|null,query='',body?:unknown,method
 }
 export const fetchSnapshot=(token:string)=>request<MobileSnapshot>(token);
 export const redeem=(code:string,tenantId?:string)=>request<{token:string}>(null,'',{action:'redeem',code:code.trim(),tenantId});
-export const searchEstablishments=(query:string)=>request<{establishments:Establishment[]}>(null,'/establishments?q='+encodeURIComponent(query));
+export const searchEstablishments=(query:string,country='BR')=>request<{establishments:Establishment[]}>(null,'/establishments?'+new URLSearchParams({q:query,country}));
 export const establishmentAvailability=(tenantId:string,selection?:{service?:string;unit?:string;professional?:string})=>request<EstablishmentAvailability>(null,'/establishments?'+new URLSearchParams({tenantId,...selection}).toString());
 export const createEstablishmentBooking=(token:string,record:EstablishmentBooking)=>request<MobileSnapshot>(token,'/establishments',{action:'book',record});
 export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});

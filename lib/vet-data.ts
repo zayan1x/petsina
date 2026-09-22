@@ -35,7 +35,7 @@ export function seedData(): VetData {
  {id:'p6',name:'Simba',species:'Felina',breed:'Sem raça definida',sex:'Macho',birth:'2021-06-21',weight:5.3,color:'Laranja',size:'Pequeno',tutorId:'t1',neutered:'Sim',allergies:'Nenhuma conhecida',avatar:'green'},
  ];
  return {
- settings:[{id:'brand',name:'Petvia',subtitle:'Clínica veterinária & pet shop',color:'#087f65',cnpj:'00.000.000/0001-00',address:'Av. das Palmeiras, 840 · São Paulo, SP',phone:'(11) 0000-0000',email:'contato@petvia.example',domain:'petvia.example',plan:'Clínico',logo:'',showSina:true}],
+ settings:[{id:'brand',name:'Petvia',subtitle:'Clínica veterinária & pet shop',country:'BR',area:'SP',timeZone:'America/Sao_Paulo',color:'#087f65',cnpj:'00.000.000/0001-00',address:'Av. das Palmeiras, 840 · São Paulo, SP',phone:'(11) 0000-0000',email:'contato@petvia.example',domain:'petvia.example',plan:'Clínico',logo:'',showSina:true}],
  tutors:[{id:'t1',name:'Ana Oliveira',phone:'(11) 90000-0101',email:'ana@example.com',cpf:'',address:'Rua das Flores, 120',notes:''},{id:'t2',name:'Pedro Santos',phone:'(11) 90000-0102',email:'pedro@example.com'},{id:'t3',name:'Julia Almeida',phone:'(11) 90000-0103',email:'julia@example.com'},{id:'t4',name:'Lucas Ferreira',phone:'(11) 90000-0104',email:'lucas@example.com'},{id:'t5',name:'Beatriz Lima',phone:'(11) 90000-0105',email:'bia@example.com'}],
  pets,
  appointments:[

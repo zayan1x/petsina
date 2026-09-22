@@ -4,6 +4,7 @@ import type {VetData} from './vet-data';
 import {mobileServices,type MobileSnapshot,type Booking,type PersonalPetInput,type PetPreferences} from '../shared/mobile-contract';
 import {reconcileAccountPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
 import {familyPets,familySnapshot} from './family-care';
+import {isCountry} from '../shared/regions';
 
 const now=()=>Math.floor(Date.now()/1000);
 export const mobileHash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -68,7 +69,7 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  const identity=await firebaseIdentity(request),db=database(),stamp=now();
  const fallback=identity.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,80)||'Tutor';
  await db.prepare('INSERT INTO mobile_accounts(uid,email,name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email,updated_at=excluded.updated_at').bind(identity.uid,identity.email,fallback,stamp,stamp).run();
- const account=await db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>();
+ const account=await db.prepare('SELECT name,email,country,area,time_zone AS timeZone FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string;country:string;area:string;timeZone:string}>();
  const pets=await familyPets(identity.uid);
  const care=await familySnapshot(identity.uid,pets.map(p=>p.id));
  const links=(await db.prepare('SELECT tenant_id,clinic_pet_id,account_pet_id FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid).all<{tenant_id:string;clinic_pet_id:string;account_pet_id:string}>()).results;
@@ -79,7 +80,15 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
   for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
  }
  appointments.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,ownerUid:p.uid,foodRestrictions:p.food_restrictions,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[],care};
+ return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email,country:account?.country||'',area:account?.area||'',timeZone:account?.timeZone||''},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,ownerUid:p.uid,foodRestrictions:p.food_restrictions,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[],care};
+}
+export async function saveAccountRegion(request:Request,country:unknown,area:unknown,timeZone:unknown){
+ const identity=await firebaseIdentity(request);
+ if(!isCountry(country)||typeof area!=='string'||area.trim().length>80||typeof timeZone!=='string'||timeZone.length>80)throw new AppError('Selecione um país e informe uma região válida.',400);
+ try{new Intl.DateTimeFormat('en',{timeZone}).format()}catch{throw new AppError('Fuso horário inválido.',400)}
+ const db=database(),stamp=now();
+ await db.prepare('INSERT INTO mobile_accounts(uid,email,name,country,area,time_zone,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET country=excluded.country,area=excluded.area,time_zone=excluded.time_zone,updated_at=excluded.updated_at').bind(identity.uid,identity.email,identity.email.split('@')[0],country,area.trim(),timeZone,stamp,stamp).run();
+ return accountSnapshot(request);
 }
 export async function saveAccountPet(request:Request,input:PersonalPetInput){
  const identity=await firebaseIdentity(request),name=clean(input?.name,80),species=clean(input?.species,30),breed=clean(input?.breed,80),sex=clean(input?.sex,20),photo=clean(input?.photo,500);
@@ -146,10 +155,10 @@ export function mobileSnapshot(ctx:MobileContext):MobileSnapshot{
  };
 }
 function validBirth(value:string){const date=new Date(value+'T12:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value&&date<=new Date()}
-const clinicNow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+const clinicNow=(timeZone='America/Sao_Paulo')=>new Intl.DateTimeFormat('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
 export function slots(ctx:MobileContext,date:string,professional:string,service:string,unit:string){
  const b=ctx.data.settings[0];if(b.mobileBooking!==true)return [];
- const stamp=clinicNow(),today=stamp.slice(0,10);
+ const stamp=clinicNow(String(b.timeZone||'America/Sao_Paulo')),today=stamp.slice(0,10);
  const candidate=new Date(date+'T12:00:00Z');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(candidate.getTime())||candidate.toISOString().slice(0,10)!==date||date<today||candidate.getTime()>Date.now()+90*86400000)throw new AppError('Escolha uma data nos próximos 90 dias.');
  if(Array.isArray(b.mobileDays)&&!b.mobileDays.includes(candidate.getUTCDay()))return [];
