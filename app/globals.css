@@ -76,3 +76,58 @@ html[data-crm-theme=dark] .year-month{background:var(--card)}html[data-crm-theme
 .integration-settings button:focus-visible,.integration-settings input:focus-visible,.integration-settings a:focus-visible,.api-secret>code:focus-visible{outline:2px solid var(--ring);outline-offset:3px}.integration-settings button:disabled{cursor:not-allowed}
 @media(max-width:1000px){.api-setup-grid{grid-template-columns:1fr}.api-docs{grid-template-columns:repeat(2,minmax(0,1fr))}.api-docs>div:first-child,.api-docs>.text-btn{grid-column:1/-1}}
 @media(max-width:600px){.api-intro h2{font-size:18px}.api-intro-icon{width:38px;height:38px}.api-panel-body{padding:18px}.api-scopes,.api-docs{grid-template-columns:1fr}.api-keys{padding:0 18px}.api-key-dates{grid-template-columns:1fr;gap:10px}.api-key-dates>div{display:flex;justify-content:space-between;gap:12px}.api-key-dates dd{text-align:right}.api-secret{padding:17px}.api-secret .actions>.btn{width:100%;justify-content:center}.api-form>.btn{width:100%;justify-content:center}.api-key-heading{gap:10px}}
+
+/* CRM navigation keeps its own near-black surface in both content themes. */
+:root,html[data-crm-theme=dark]{
+ --sidebar:#050606;
+ --sidebar-foreground:#c5d0cc;
+ --sidebar-accent:#17221e;
+ --sidebar-accent-foreground:#e8fff4;
+ --sidebar-border:#202825;
+}
+.vet-sidebar [data-slot=sidebar-inner],
+[data-mobile=true][data-slot=sidebar]{
+ background:#050606!important;
+ color:#c5d0cc;
+}
+.vet-sidebar .brand{color:#f6fbf8;min-width:0}
+.vet-sidebar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vet-sidebar .brand small{color:#9caeaa}
+.vet-sidebar .brand-mark{flex:none}
+.vet-sidebar .unit-choice{background:#111614;border-color:#2a3430;color:#b9cbc3}
+.vet-sidebar .unit-choice [data-slot=select-trigger]{background:#111614;color:#f1f7f3}
+.vet-sidebar .nav-group{color:#778b83}
+.vet-sidebar .nav-item{color:#c0cdc7;min-height:42px;transition:background .16s,color .16s}
+.vet-sidebar .nav-item:hover{background:#17211d;color:#fff}
+.vet-sidebar .nav-item.active{background:#183b2e;color:#9ff0c9}
+.vet-sidebar .nav-count{background:#26352e;color:#d6f4e2}
+.vet-sidebar .sidebar-support{border-color:#26302c;color:#d5e3dc;width:calc(100% - 26px);text-align:left}
+.vet-sidebar .sidebar-support:hover{color:#fff}
+.vet-sidebar .sidebar-support small{color:#8da198}
+.vet-sidebar .powered{color:#8da198}
+.vet-sidebar .powered b{color:#e9f5ec}
+.panel-sidebar-trigger{display:inline-flex!important;width:34px;height:34px;flex:none;color:var(--foreground)}
+.panel-sidebar-trigger:hover{background:var(--accent)}
+[data-collapsible=icon] .vet-sidebar .brand{justify-content:center;padding:18px 0 13px}
+[data-collapsible=icon] .vet-sidebar .brand>span:last-child,
+[data-collapsible=icon] .vet-sidebar .unit-choice,
+[data-collapsible=icon] .vet-sidebar .nav-group,
+[data-collapsible=icon] .vet-sidebar .nav-item>span,
+[data-collapsible=icon] .vet-sidebar .sidebar-support>span,
+[data-collapsible=icon] .vet-sidebar .sidebar-support>svg:last-child,
+[data-collapsible=icon] .vet-sidebar .powered{display:none}
+[data-collapsible=icon] .vet-sidebar .nav-content{padding:0 8px}
+[data-collapsible=icon] .vet-sidebar .nav-item{justify-content:center;gap:0;padding:11px 0}
+[data-collapsible=icon] .vet-sidebar .nav-item svg{width:20px;height:20px}
+[data-collapsible=icon] .vet-sidebar .sidebar-support{justify-content:center;width:auto;margin:14px 8px 8px;padding:13px 0}
+
+[data-mobile=true][data-slot=sidebar] .brand{color:#f6fbf8}
+[data-mobile=true][data-slot=sidebar] .brand small,
+[data-mobile=true][data-slot=sidebar] .nav-group{color:#91a49b}
+[data-mobile=true][data-slot=sidebar] .unit-choice{background:#111614;border-color:#2a3430;color:#b9cbc3}
+[data-mobile=true][data-slot=sidebar] .unit-choice [data-slot=select-trigger]{background:#111614;color:#f1f7f3}
+[data-mobile=true][data-slot=sidebar] .nav-item{color:#c0cdc7}
+[data-mobile=true][data-slot=sidebar] .nav-item.active{background:#183b2e;color:#9ff0c9}
+[data-mobile=true][data-slot=sidebar] .sidebar-support{border-color:#26302c;color:#d5e3dc}
+[data-mobile=true][data-slot=sidebar] .powered{color:#9caeaa}
+[data-mobile=true][data-slot=sidebar] .powered b{color:#e9f5ec}
