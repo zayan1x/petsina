@@ -2,6 +2,9 @@ export type Locale='pt'|'en'|'es';
 export const localeTags:Record<Locale,string>={pt:'pt-BR',en:'en-US',es:'es-ES'};
 // Interface copy only. Names, clinical notes and user-entered values stay in their original language.
 const rows=`
+Nenhuma empresa PetSINA encontrada. Tente outro nome ou use o código da clínica.|No PetSINA business found. Try another name or use the clinic code.|No se encontró ninguna empresa PetSINA. Prueba otro nombre o usa el código de la clínica.
+Agendamento no PetSINA|Booking on PetSINA|Reserva en PetSINA
+Google Maps|Google Maps|Google Maps
 SUA CONTA PETSINA|YOUR PETSINA ACCOUNT|TU CUENTA PETSINA
 Continuar com Google|Continue with Google|Continuar con Google
 OU USE E-MAIL E SENHA|OR USE EMAIL AND PASSWORD|O USA CORREO Y CONTRASEÑA

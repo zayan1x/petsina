@@ -7,7 +7,7 @@ import {recordBelongsToUnit} from '@/lib/unit-scope';
 import {isCountry} from '@/shared/regions';
 
 export const dynamic='force-dynamic';
-type EstablishmentRow={id:string;name:string|null;subtitle:string|null;address:string|null;phone:string|null};
+type EstablishmentRow={id:string;name:string|null;subtitle:string|null;address:string|null;phone:string|null;payload:string};
 type PersonalPetRow={id:string;name:string;species:string;breed:string;sex:string;birth:string|null};
 const headers={'Cache-Control':'no-store'};
 const clean=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):'';
@@ -19,7 +19,7 @@ export async function GET(request:Request){
  if(!isCountry(country))return Response.json({error:'Selecione um país válido.'},{status:400,headers});
  if(q.length<1||q.length>80)return Response.json({establishments:[]},{headers});
  try{
-  const result=await database().prepare(`SELECT id,
+  const result=await database().prepare(`SELECT id,payload,
    json_extract(payload,'$.settings[0].name') AS name,
    json_extract(payload,'$.settings[0].subtitle') AS subtitle,
    json_extract(payload,'$.settings[0].address') AS address,
@@ -30,7 +30,7 @@ export async function GET(request:Request){
     OR instr(lower(json_extract(payload,'$.settings[0].subtitle')),lower(?))>0
     OR instr(lower(json_extract(payload,'$.settings[0].address')),lower(?))>0)
    ORDER BY name LIMIT 12`).bind(country,q,q,q).all();
-  return Response.json({establishments:(result.results as unknown as EstablishmentRow[]).map(r=>({id:r.id,name:r.name||'',subtitle:r.subtitle||'',address:r.address||'',phone:r.phone||''}))},{headers});
+  return Response.json({establishments:(result.results as unknown as EstablishmentRow[]).map(r=>{const d=JSON.parse(r.payload) as VetData;return {id:r.id,name:r.name||'',subtitle:r.subtitle||'',address:r.address||'',phone:r.phone||'',hasCatalog:d.settings?.[0]?.establishmentType==='Pet shop'||d.inventory?.some(i=>i.saleVisibility==='Publicado'&&i.archived!==true)}})},{headers});
  }catch(e){return failure(e,'Não foi possível buscar estabelecimentos.');}
 }
 

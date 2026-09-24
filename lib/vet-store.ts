@@ -4,7 +4,7 @@ import {getChatGPTUser,usesStandaloneAuth} from '@/app/chatgpt-auth';
 import {seedData,roles,TODAY,stages,services,type VetData} from './vet-data';
 import {addTutorPhotosToClinicSnapshot,reconcileClinicPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
 import {ALL_UNITS,attachSelectedUnit,isSelectedUnit,recordBelongsToUnit,recordUnit,unitScopedKinds} from './unit-scope';
-import {isCountry,countryZones} from '../shared/regions';
+import {isCountry,countryZones,currencyForCountry} from '../shared/regions';
 import {documentProfile} from '../shared/document-jurisdictions';
 export class AppError extends Error {constructor(message:string,public status=400){super(message)}}
 export const database=()=>{if(!env.DB)throw new AppError('O armazenamento está indisponível. Tente novamente.',503);return env.DB};
@@ -24,19 +24,20 @@ export async function context(tenantId?:string|null){
  if(!tenant&&isSina&&!tenantId){const id=crypto.randomUUID();const data=seedData();await db.prepare('INSERT INTO tenants (id,owner_id,name,payload,revision,status) VALUES (?,?,?,?,1,?)').bind(id,user.userId,'Petvia',JSON.stringify(data),'Ativa').run();tenant=await db.prepare('SELECT * FROM tenants WHERE id=?').bind(id).first();}
  if(!tenant)throw new AppError('Sua conta ainda não está vinculada a uma empresa.',403);
  if(!member||member.tenant_id!==tenant.id)member=await db.prepare('SELECT * FROM memberships WHERE tenant_id=? AND lower(email)=?').bind(tenant.id,user.email.toLowerCase()).first();
- const data=JSON.parse(tenant.payload) as VetData;
+ const data=JSON.parse(tenant.payload) as VetData;data.shopOrders ||= [];
  const staff=data.team.find(t=>t.active!==false&&String(t.email||'').toLowerCase()===user.email.toLowerCase());
  const role=isSina||tenant.owner_id===user.userId?'Administrador':staff?.role;
  if(!role)throw new AppError('Sem acesso a esta empresa.',403);if(tenant.status!=='Ativa'&&!isSina)throw new AppError('Esta empresa está bloqueada. Entre em contato com a SINA.',403);
  return {db,user,tenant,role,isSina,tutorId:staff?.tutorId,data};
 }
-const allowed:Record<string,string[]>={Administrador:['*'],Recepcionista:['tutors','pets','appointments','transactions','blocks','tickets'],Veterinário:['pets','consultations','weights','vaccines','documents','admissions','appointments','movements','tickets'],'Banho e tosa':['appointments','pets','tickets'],Estoquista:['inventory','movements','tickets'],Tutor:['appointments','tickets']};
+const allowed:Record<string,string[]>={Administrador:['*'],Recepcionista:['tutors','pets','appointments','transactions','blocks','tickets','shopOrders'],Veterinário:['pets','consultations','weights','vaccines','documents','admissions','appointments','movements','tickets'],'Banho e tosa':['appointments','pets','tickets'],Estoquista:['inventory','movements','tickets','shopOrders'],Tutor:['appointments','tickets']};
 export function filtered(ctx:Awaited<ReturnType<typeof context>>){let d=structuredClone(ctx.data);if(ctx.role==='Administrador')return d;
  delete d.companies;delete d.plans;delete d.coupons;delete d.audit;
  if(ctx.role!=='Estoquista')d.team=d.team.map(t=>({id:t.id,name:t.name,role:t.role,crmv:t.crmv,unit:t.unit,units:t.units}));
  if(['Banho e tosa','Estoquista','Tutor','Veterinário'].includes(ctx.role)){delete d.transactions;delete d.movements;}
  d.tickets=d.tickets.filter(t=>t.actorId===ctx.user.userId);
  if(ctx.role==='Estoquista'){d.pets=[];d.tutors=[];d.consultations=[];d.documents=[];d.vaccines=[];d.admissions=[];d.weights=[];d.appointments=[];d.team=[];}
+ if(!['Administrador','Recepcionista','Estoquista'].includes(ctx.role))d.shopOrders=[];
  if(['Recepcionista','Banho e tosa'].includes(ctx.role)){d.consultations=[];d.documents=[];d.weights=[];d.admissions=[];d.pets=d.pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,tutorId:p.tutorId,avatar:p.avatar,photo:p.photo,behavior:p.behavior,unit:p.unit}));}
  if(ctx.role==='Banho e tosa'){d.appointments=d.appointments.filter(a=>/Banho|Tosa/.test(a.service));d.admissions=[];d.vaccines=[];}
  if(ctx.role==='Tutor'){d.pets=d.pets.filter(p=>p.tutorId===ctx.tutorId);d.tutors=d.tutors.filter(t=>t.id===ctx.tutorId);const ids=d.pets.map(p=>p.id);for(const k of ['appointments','weights','vaccines','documents','consultations'])d[k]=d[k].filter(x=>ids.includes(x.petId));d.documents=d.documents.filter(x=>x.status==='Emitido');d.consultations=d.consultations.filter(x=>x.status==='Finalizado').map(x=>({id:x.id,petId:x.petId,date:x.date,professional:x.professional,reason:x.reason,conduct:x.conduct,status:x.status}));d.inventory=[];d.admissions=[];d.team=d.team.filter(t=>['Veterinário','Banho e tosa'].includes(t.role)).map(t=>({id:t.id,name:t.name,role:t.role}));d.blocks=[];}
@@ -124,6 +125,21 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
  if(kind==='vaccines'&&previous)throw new AppError('Uma aplicação registrada é imutável.');
  if(action==='stock'){const item=d.inventory.find(x=>x.id===record.itemId);const delta=Number(record.quantity);if(!item||recordUnit(d,'inventory',item)!==next.unit||!Number.isFinite(delta)||delta===0||item.quantity+delta<0)throw new AppError('Movimentação inválida, lote de outra unidade ou saldo insuficiente.');if(delta<0&&['Medicamentos','Vacinas'].includes(item.category)&&item.expiry<TODAY)throw new AppError('Não é possível utilizar um lote vencido.');item.quantity+=delta;next={...next,date:TODAY};}
  if(kind==='inventory'){if(Number(next.quantity)<0||!Number.isFinite(Number(next.quantity)))throw new AppError('Quantidade inválida.');if(previous&&Number(next.quantity)!==Number(previous.quantity))throw new AppError('Use a opção Movimentar para alterar o saldo.');}
+ if(kind==='inventory'){
+  if(!['Oculto','Publicado'].includes(String(next.saleVisibility||'Oculto')))throw new AppError('Escolha se o produto aparece na loja.');
+  if(next.saleVisibility==='Publicado'&&(next.category!=='Produtos'||next.archived===true||!Number.isFinite(Number(next.price))||Number(next.price)<=0))throw new AppError('Somente produtos ativos com preço válido podem ser publicados.');
+  if(next.saleVisibility==='Publicado'&&!currencyForCountry(d.settings[0].country||''))throw new AppError('Configure o país da empresa antes de publicar preços no aplicativo.');
+  if(!['Todos','Cães','Gatos'].includes(String(next.petType||'Todos'))||String(next.saleDescription||'').length>600)throw new AppError('Detalhes do catálogo inválidos.');
+ }
+ if(kind==='shopOrders'){
+  if(!previous)throw new AppError('Pedidos só podem ser criados pelo aplicativo.',403);
+  const statuses=['Novo','Em preparo','Pronto para retirada','Saiu para entrega','Concluído','Cancelado'];
+  if(!statuses.includes(record.status)||Object.keys(record).some(key=>!['id','status','unit'].includes(key)))throw new AppError('Só é possível alterar o status do pedido.');
+  if(['Concluído','Cancelado'].includes(previous.status))throw new AppError('Este pedido já foi encerrado.',409);
+  if(record.status==='Pronto para retirada'&&previous.fulfillment!=='pickup'||record.status==='Saiu para entrega'&&previous.fulfillment!=='delivery')throw new AppError('Status incompatível com a forma de retirada.');
+  if(record.status==='Cancelado')for(const line of previous.items||[]){const item=d.inventory.find(i=>i.id===line.productId&&recordUnit(d,'inventory',i)===previous.unit);if(item){item.quantity+=Number(line.quantity);d.movements.push({id:crypto.randomUUID(),itemId:item.id,date:new Date().toISOString().slice(0,10),quantity:Number(line.quantity),reason:'Cancelamento do pedido '+id,unit:previous.unit})}}
+  next={...previous,status:record.status,updatedAt:new Date().toISOString()};
+ }
  if(kind==='team'&&!roles.includes(next.role))throw new AppError('Perfil inválido.');
  if(kind==='team'){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(next.email||'')))throw new AppError('Informe um e-mail de acesso válido.');
@@ -144,6 +160,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   for(const field of ['instagram','facebook','website'])if(next[field]&&!/^https:\/\/[^\s/]+/i.test(String(next[field])))throw new AppError('Use um endereço https válido em '+field+'.');
   if(next.mobileBooking!==undefined&&typeof next.mobileBooking!=='boolean')throw new AppError('Configuração de reservas inválida.');
   if(next.mobileDirectory!==undefined&&typeof next.mobileDirectory!=='boolean')throw new AppError('Configuração de busca inválida.');
+  if(next.shopPickupEnabled!==undefined&&typeof next.shopPickupEnabled!=='boolean'||next.shopDeliveryEnabled!==undefined&&typeof next.shopDeliveryEnabled!=='boolean'||!Number.isFinite(Number(next.shopDeliveryFee||0))||Number(next.shopDeliveryFee||0)<0||Number(next.shopDeliveryFee||0)>10000||String(next.shopDeliveryArea||'').length>200)throw new AppError('Configuração da loja inválida.');
   if(next.mobileDays!==undefined&&(!Array.isArray(next.mobileDays)||new Set(next.mobileDays).size!==next.mobileDays.length||next.mobileDays.some((day:unknown)=>!Number.isInteger(day)||Number(day)<0||Number(day)>6)))throw new AppError('Dias de atendimento inválidos.');
   if(next.mobileBooking&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileOpen||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.mobileClose||'')||next.mobileOpen>=next.mobileClose))throw new AppError('Informe um horário de abertura anterior ao encerramento.');
  }

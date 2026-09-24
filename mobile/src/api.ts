@@ -1,6 +1,6 @@
 import {Platform} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type {Booking,MobileSnapshot,Establishment,EstablishmentAvailability,EstablishmentBooking,PersonalPetInput} from '../../shared/mobile-contract';
+import type {Booking,MobileSnapshot,Establishment,EstablishmentAvailability,EstablishmentBooking,PersonalPetInput,ShopCatalog,ShopOrderInput,ShopOrderReceipt} from '../../shared/mobile-contract';
 import {accountToken} from './firebase';
 
 const base=(process.env.EXPO_PUBLIC_API_URL||'').replace(/\/$/,'');
@@ -29,6 +29,8 @@ export interface NearbyPlace {id:string;name:string;address:string;latitude?:num
 export const nearbyPlaces=(latitude:number,longitude:number,language:string)=>request<{places:NearbyPlace[]}>(null,'/nearby?'+new URLSearchParams({lat:String(latitude),lng:String(longitude),lang:language}));
 export const establishmentAvailability=(tenantId:string,selection?:{service?:string;unit?:string;professional?:string})=>request<EstablishmentAvailability>(null,'/establishments?'+new URLSearchParams({tenantId,...selection}).toString());
 export const createEstablishmentBooking=(token:string,record:EstablishmentBooking)=>request<MobileSnapshot>(token,'/establishments',{action:'book',record});
+export const shopCatalog=(tenantId:string)=>request<ShopCatalog>(null,'/shop?'+new URLSearchParams({tenantId}));
+export const createShopOrder=(token:string,record:ShopOrderInput)=>request<ShopOrderReceipt>(token,'/shop',record);
 export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});
 export const savePersonalPet=(token:string,pet:PersonalPetInput)=>request<MobileSnapshot>(token,'',{action:'personal-pet',pet});
 export const saveCare=(token:string,body:unknown)=>request<MobileSnapshot&{invite?:{code:string;expiresAt:number}}>(token,'/care',body);

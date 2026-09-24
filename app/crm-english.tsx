@@ -5,6 +5,55 @@ import {useClinic} from '@/lib/vet-context';
 // The CRM stores operational values in their original form. This layer translates
 // only interface copy in the rendered panel, so records, API values and audits stay intact.
 const rows=`
+Loja no app|Shop in the app
+Escolha os produtos à venda e acompanhe os pedidos de cada unidade.|Choose products for sale and track orders by location.
+Adicionar produto|Add product
+Produtos para encomenda|Products available to order
+Apenas itens publicados, em estoque e dentro da validade aparecem no aplicativo.|Only published, in-stock products within their expiry date appear in the app.
+Unidade|Location
+Preço / estoque|Price / stock
+No app|In the app
+Ações|Actions
+Editar|Edit
+Remover|Remove
+Restaurar|Restore
+Arquivado|Archived
+Publicado|Published
+Oculto|Hidden
+Pedidos do aplicativo|App orders
+Pedidos reservam o estoque imediatamente. O pagamento é combinado diretamente com a loja.|Orders reserve stock immediately. Payment is arranged directly with the store.
+Recebido|Received
+Cliente / unidade|Customer / location
+Itens|Items
+Entrega|Fulfillment
+Total / status|Total / status
+Retirada|Pickup
+Na loja|In store
+Preparar|Prepare
+Pronto|Ready
+Saiu para entrega|Out for delivery
+Concluir|Complete
+Cancelar|Cancel
+Cancelado|Cancelled
+Concluído|Completed
+Em preparo|Preparing
+Pronto para retirada|Ready for pickup
+Selecione uma unidade no topo do painel antes de editar produtos ou pedidos. Cada pedido pertence a uma única unidade.|Select a location at the top of the panel before editing products or orders. Each order belongs to one location.
+Catálogo do app|App catalog
+Não vender no app|Do not sell in the app
+Publicado para encomenda|Available to order
+Indicado para|For pets
+Descrição no catálogo|Catalog description
+Todos|All
+Cães|Dogs
+Gatos|Cats
+Pedidos da loja|Shop orders
+Publique produtos na aba Estoque. O cliente pode encomendar sem pagar no app; a equipe confirma e acompanha o pedido no painel.|Publish products under Inventory. Customers can order without paying in the app; staff confirm and track orders in the panel.
+Permitir retirada na loja|Allow in-store pickup
+Oferecer entrega|Offer delivery
+Taxa de entrega|Delivery fee
+Área atendida (opcional)|Delivery area (optional)
+Salvar configurações do app|Save app settings
 PRINCIPAL|MAIN
 CUIDADO ANIMAL|ANIMAL CARE
 GESTÃO|MANAGEMENT
@@ -608,6 +657,8 @@ const dynamic:[RegExp,(match:RegExpMatchArray)=>string][]=[
  [/^(\d+) produtos com estoque baixo$/,m=>`${m[1]} low-stock products`],
  [/^(\d+) vacinas? próximas? do reforço$/,m=>`${m[1]} vaccines due for a booster`],
  [/^(\d+) agendamentos$/,m=>`${m[1]} appointments`],
+ [/^Catálogo \((\d+)\)$/,m=>`Catalog (${m[1]})`],
+ [/^Pedidos \((\d+) novos?\)$/,m=>`Orders (${m[1]} new)`],
  [/^(\d+) pets cadastrados$/,m=>`${m[1]} registered pets`],
  [/^Tutores \((\d+)\)$/,m=>`Clients (${m[1]})`],
  [/^(\d+) agendamentos recebidos pelo aplicativo\.$/,m=>`${m[1]} appointments received from the app.`],

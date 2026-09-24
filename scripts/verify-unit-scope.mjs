@@ -20,6 +20,10 @@ data.blocks=[
  {id:'block-gardens',unit:gardens,date:'2026-09-20'},
  {id:'block-center',unit:center,date:'2026-09-21'},
 ];
+data.shopOrders=[
+ {id:'order-gardens',unit:gardens,customerEmail:'garden@example.test',total:20},
+ {id:'order-center',unit:center,customerEmail:'center@example.test',total:30},
+];
 
 const gardensData=scopeVetData(data,gardens),centerData=scopeVetData(data,center);
 for(const [kind,gardensId,centerId] of [
@@ -27,6 +31,7 @@ for(const [kind,gardensId,centerId] of [
  ['transactions','finance-gardens','finance-center'],
  ['documents','doc-gardens','doc-center'],
  ['blocks','block-gardens','block-center'],
+ ['shopOrders','order-gardens','order-center'],
 ]){
  assert.deepEqual(gardensData[kind].map(value=>value.id),[gardensId],`${kind} leaked into Jardins`);
  assert.deepEqual(centerData[kind].map(value=>value.id),[centerId],`${kind} leaked into Centro`);

@@ -6,7 +6,7 @@ export const ALL_UNITS='Todas as unidades';
 const companyWide=new Set(['settings','units','plans','companies','coupons']);
 export const unitScopedKinds=new Set([
  'tutors','pets','appointments','inventory','vaccines','admissions','transactions',
- 'consultations','weights','documents','movements','blocks','team','tickets','audit',
+ 'consultations','weights','documents','movements','blocks','team','tickets','audit','shopOrders',
 ]);
 
 const validUnit=(data:VetData,value:unknown)=>typeof value==='string'&&data.units.some(unit=>unit.name===value);
