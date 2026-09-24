@@ -6,7 +6,7 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/compo
 import {Table,TableBody,TableCell,TableHead,TableHeader,TableRow} from '@/components/ui/table';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Toaster} from '@/components/ui/sonner';
-import {seedData,sections,TODAY,money,type VetData,type RecordData} from '@/lib/vet-data';
+import {seedData,sections,TODAY,money as formatMoney,type VetData,type RecordData} from '@/lib/vet-data';
 export function Icon({name,size=19,...props}:{name:string,size?:number,[k:string]:any}) {const C=(Icons as any)[name]||Icons.Circle;return <C size={size} strokeWidth={1.75} {...props}/>}
 export function Choice({value,onChange,options,label,className=''}:{value:string,onChange:(v:string)=>void,options:(string|{value:string,label:string})[],label:string,className?:string}){return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className={className}><SelectValue/></SelectTrigger><SelectContent>{options.map(o=><SelectItem key={typeof o==='string'?o:o.value} value={typeof o==='string'?o:o.value}>{typeof o==='string'?o:o.label}</SelectItem>)}</SelectContent></Select>}
 export function Badge({children}:{children:ReactNode}) {const s=String(children);return <span className={'status '+(/Concluído|Pago|Finalizado|Estável|Ativa|Confirmado|Em dia/.test(s)?'success':/Cancelado|Crítico|Vencido|Bloqueada/.test(s)?'danger':/atendimento|Internado/.test(s)?'blue':/Pendente|Atenção|Check-in|Baixo|Agendado/.test(s)?'amber':'neutral')}>{children}</span>}
@@ -14,6 +14,7 @@ export function PetAvatar({pet,small=false}:{pet?:RecordData,small?:boolean}){re
 export function Panel({title,subtitle,action,children,className=''}:{title:string,subtitle?:string,action?:ReactNode,children:ReactNode,className?:string}){return <section className={'panel '+className}><div className="panel-heading"><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>{children}</section>}
 export function Stats({items}:{items:{label:string,value:string|number,icon:string,note?:string,tone?:string}[]}){return <div className="stats">{items.map((s,i)=><div className="stat" key={s.label}><div className="stat-top"><span>{s.label}</span><span className={'stat-icon '+(s.tone||['green','blue','purple','gold'][i%4])}><Icon name={s.icon}/></span></div><strong>{s.value}</strong><small>{s.note}</small></div>)}</div>}
 export function Dashboard({data,navigate,open}:{data:VetData,navigate:(s:string)=>void,open:(s:string)=>void}) {
+ const money=(value:number)=>formatMoney(value,data.settings[0].country||'');
  const [period,setPeriod]=useState('Este mês');const [date,setDate]=useState(TODAY);
  const apps=data.appointments.filter(a=>a.date===date);const tx=data.transactions.filter(t=>period==='Hoje'?t.date===TODAY:period==='Últimos 7 dias'?new Date(t.date+'T12:00:00').getTime()>=new Date(TODAY+'T12:00:00').getTime()-6*86400000:t.date.slice(0,7)===TODAY.slice(0,7));
  const income=tx.filter(t=>t.type==='Receita'&&t.status==='Pago').reduce((a,t)=>a+t.amount,0);

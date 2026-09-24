@@ -135,6 +135,7 @@ export async function mutate(ctx:Awaited<ReturnType<typeof context>>,body:any){
   if(!String(next.name||'').trim()||!/^#[\da-f]{6}$/i.test(String(next.color||'')))throw new AppError('Informe o nome e uma cor válida para a marca.');
   if(next.setupCompleted!==undefined&&typeof next.setupCompleted!=='boolean')throw new AppError('Configuração inicial inválida.');
   if(next.establishmentType!==undefined&&!['Clínica veterinária','Pet shop','Banho e tosa','Outro'].includes(next.establishmentType))throw new AppError('Tipo de estabelecimento inválido.');
+  if(next.panelLanguage!==undefined&&!['en','pt','pt-BR','pt-PT'].includes(next.panelLanguage))throw new AppError('Selecione um idioma válido para o painel.');
   if(!isCountry(next.country||'BR')||String(next.area||'').length>80||String(next.registrationNumber||'').length>80)throw new AppError('Selecione um país e uma região válidos.');
   if(!countryZones(next.country||'BR').includes(next.timeZone||'America/Sao_Paulo'))next.timeZone=countryZones(next.country||'BR')[0];
   if((next.country||'BR')!=='BR')next.cnpj='';

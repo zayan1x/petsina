@@ -1,8 +1,12 @@
+import {currencyForCountry,localeForCountry} from '../shared/regions';
 export type RecordData = { id: string; [key: string]: any };
 export type VetData = { [key: string]: RecordData[] };
 export const TODAY = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export const dateBR = (s: string) => s ? new Date(s.slice(0,10)+'T12:00:00').toLocaleDateString('pt-BR') : '—';
-export const money = (n: number) => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n || 0);
+export const money = (n: number,country='BR') => {
+ const currency=currencyForCountry(country);
+ return currency?new Intl.NumberFormat(localeForCountry(country),{style:'currency',currency}).format(n||0):'—';
+};
 export const roles = ['Administrador','Recepcionista','Veterinário','Banho e tosa','Estoquista','Tutor'];
 export const services = ['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa','Pet shop'];
 export const professionals = ['Dra. Mariana Costa','Dr. Rafael Lima','Camila Santos','Juliana Alves'];

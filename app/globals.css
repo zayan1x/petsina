@@ -131,3 +131,4 @@ html[data-crm-theme=dark] .year-month{background:var(--card)}html[data-crm-theme
 [data-mobile=true][data-slot=sidebar] .sidebar-support{border-color:#26302c;color:#d5e3dc}
 [data-mobile=true][data-slot=sidebar] .powered{color:#9caeaa}
 [data-mobile=true][data-slot=sidebar] .powered b{color:#e9f5ec}
+.clinic-region-suggestion{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.clinic-region-suggestion small{color:var(--muted-foreground,#667773);line-height:1.5;max-width:420px}

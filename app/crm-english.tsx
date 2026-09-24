@@ -1,5 +1,6 @@
 'use client';
 import {useEffect} from 'react';
+import {useClinic} from '@/lib/vet-context';
 
 // The CRM stores operational values in their original form. This layer translates
 // only interface copy in the rendered panel, so records, API values and audits stay intact.
@@ -12,6 +13,10 @@ PLATAFORMA|PLATFORM
 Visão geral|Overview
 Agenda|Schedule
 Tutores e pets|Clients and pets
+Histórias, vínculos e informações sempre por perto.|Stories, relationships and care information close at hand.
+Buscar por pet, raça ou tutor...|Search by pet, breed or client...
+Todas as espécies|All species
+Ver perfil completo|View full profile
 Atendimentos|Appointments
 Vacinas|Vaccines
 Internação|Hospitalization
@@ -22,6 +27,8 @@ Documentos|Documents
 Relatórios|Reports
 Portal do tutor|Client portal
 Configurações|Settings
+Esses dados aparecem na plataforma e nos documentos da sua empresa.|These details appear on the platform and your business documents.
+Exibir “Tecnologia SINA” no rodapé|Show “Technology by SINA” in the footer
 Plano e assinatura|Plan and subscription
 Administração SINA|SINA administration
 Todas as unidades|All locations
@@ -139,6 +146,16 @@ Temperatura (°C)|Temperature (°C)
 Prescrição|Prescription
 Registro finalizado e preservado no histórico.|Record completed and preserved in history.
 Carteirinhas de vacinação|Vaccination records
+Proteção em dia, da aplicação ao próximo reforço.|Protection from the first dose to the next booster.
+Doses registradas|Recorded doses
+Reforços em até 30 dias|Boosters due within 30 days
+Doses em estoque|Doses in stock
+Pets imunizados|Immunized pets
+Buscar pet ou vacina|Search pet or vaccine
+Vacina / lote|Vaccine / batch
+Aplicação|Administered
+Próxima dose|Next dose
+Ao registrar uma aplicação, a dose é descontada do lote selecionado. Os próximos reforços aparecem na central de notificações.|Recording a vaccination deducts one dose from the selected batch. Upcoming boosters appear in notifications.
 Registrar aplicação|Record vaccination
 Próxima dose|Next dose
 Aplicada em|Administered on
@@ -148,15 +165,31 @@ Pacientes internados|Hospitalized patients
 Evolução e parâmetros vitais|Progress and vital signs
 Registrar evolução|Record progress
 Alta realizada|Discharged
+Uma visão compartilhada de cada etapa do cuidado.|A shared view of every stage of care.
+Aguardando internação|Awaiting admission
+Em observação|Under observation
+Internado|Hospitalized
+Alta prevista|Planned discharge
+Nenhum paciente nesta etapa|No patients at this stage
+Entrada|Admitted
+Ficha de evolução|Progress notes
+Mover internação|Move hospitalization
 Banho e tosa organizado|Organized grooming
 Agendar serviço|Schedule service
 Antes do banho e tosa|Before grooming
 Depois do banho e tosa|After grooming
 Produtos e lotes|Products and batches
+O item certo, na quantidade certa, dentro da validade.|The right item, in the right quantity, before expiry.
+Movimentar|Move stock
+Itens cadastrados|Registered items
+Buscar produto ou lote...|Search product or batch...
+Altere os filtros ou adicione um novo registro.|Change the filters or add a new record.
+Nenhum registro encontrado.|No records found.
 Controle de estoque|Inventory control
 Cadastrar item|Add item
 Movimentar estoque|Move inventory
 Estoque baixo|Low stock
+Filtrar estoque|Filter inventory
 Vencimento em até 30 dias|Expires within 30 days
 Valor em estoque|Inventory value
 Todos os itens|All items
@@ -273,6 +306,23 @@ Que tipo de estabelecimento é o seu?|What type of business do you run?
 Descrição curta|Short description
 País de atendimento *|Service country *
 País de atendimento|Service country
+Idioma do painel|Panel language
+Português (Brasil)|Portuguese (Brazil)
+Português (Portugal)|Portuguese (Portugal)
+Moeda|Currency
+O país desta clínica ainda não foi definido. Confirme a região para mostrar o idioma e a moeda corretos.|This clinic's country is not set yet. Confirm the region to display the correct language and currency.
+Definir região|Set region
+Configure o país|Set the country
+Escolha o país da clínica|Choose the clinic's country
+Sugerir país e região pela localização|Suggest country and region from location
+A localizar...|Locating...
+Ao continuar, o navegador pedirá acesso à localização. As coordenadas serão enviadas à BigDataCloud para sugerir a região; só país e região são salvos após a sua confirmação. Pode escolher manualmente.|Your browser will ask for location access. Coordinates are sent to BigDataCloud to suggest a region; only the country and region are saved after you confirm. You can choose manually.
+O navegador pedirá acesso à localização. As coordenadas vão à BigDataCloud para sugerir a região; só país e região serão salvos após confirmar. Também pode escolher manualmente.|Your browser will ask for location access. Coordinates are sent to BigDataCloud to suggest a region; only the country and region are saved after confirmation. You can also choose manually.
+Permissão de localização negada. Escolha o país e a região manualmente.|Location access was denied. Choose the country and region manually.
+Não foi possível identificar a localização.|Could not detect the location.
+Não foi possível identificar a região. Escolha o país manualmente.|Could not detect the region. Choose the country manually.
+Esta região não está na lista de países atendidos. Escolha o país manualmente.|This region is not in the supported country list. Choose the country manually.
+Este navegador não oferece localização. Escolha o país manualmente.|This browser does not offer location access. Choose the country manually.
 Estado, província ou região|State, province or region
 Fuso horário da unidade *|Location time zone *
 Nome da primeira unidade|First location name
@@ -542,12 +592,24 @@ Código do cupom|Coupon code
 Desconto (%)|Discount (%)
 `;
 
-const dictionary=new Map(rows.trim().split('\n').map(row=>{const at=row.indexOf('|');return [row.slice(0,at),row.slice(at+1)] as const}));
+const pairs=rows.trim().split('\n').map(row=>{const at=row.indexOf('|');return [row.slice(0,at),row.slice(at+1)] as const});
+const dictionary=new Map(pairs);
+const reverseDictionary=new Map(pairs.map(([portuguese,english])=>[english,portuguese]));
+const portugalTerms=new Map([
+ ['Estoque','Stock'],['Estoque baixo','Stock baixo'],['Doses em estoque','Doses em stock'],['Valor em estoque','Valor em stock'],['Controle de estoque','Controlo de stock'],['Movimentar estoque','Movimentar stock'],['Filtrar estoque','Filtrar stock'],['Estoque mínimo','Stock mínimo'],
+ ['Itens cadastrados','Artigos registados'],['Cadastrar item','Registar artigo'],['Produtos e lotes','Produtos e lotes'],['Controle de estoque','Controlo de stock'],['Nenhum registro encontrado.','Nenhum registo encontrado.'],['Altere os filtros ou adicione um novo registro.','Altere os filtros ou adicione um novo registo.'],
+ ['Tutores e pets','Tutores e animais'],['Cadastrar pet','Registar animal'],['Tutores cadastrados','Tutores registados'],['Doses registradas','Doses registadas'],['Pets imunizados','Animais imunizados'],['Buscar pet ou vacina','Pesquisar animal ou vacina'],
+ ['Buscar produto ou lote...','Pesquisar produto ou lote...'],['Uma visão compartilhada de cada etapa do cuidado.','Uma visão partilhada de cada etapa do cuidado.'],['Aguardando internação','A aguardar internamento'],['Em observação','Em observação'],['Internado','Internado'],['Nova internação','Novo internamento'],['Nenhum paciente nesta etapa','Nenhum paciente nesta etapa'],
+ ['Configurações','Definições'],['Equipe e permissões','Equipa e permissões'],['Buscar na clínica...','Pesquisar na clínica...'],['Agendamentos','Marcações'],['Novo agendamento','Nova marcação'],['Todos os agendamentos','Todas as marcações'],
+]);
+const brazilTerms=new Map(Array.from(portugalTerms,([brazil,portugal])=>[portugal,brazil]));
 const dynamic:[RegExp,(match:RegExpMatchArray)=>string][]=[
  [/^(\d+) confirmados para hoje$/,m=>`${m[1]} confirmed today`],
  [/^(\d+) produtos com estoque baixo$/,m=>`${m[1]} low-stock products`],
  [/^(\d+) vacinas? próximas? do reforço$/,m=>`${m[1]} vaccines due for a booster`],
  [/^(\d+) agendamentos$/,m=>`${m[1]} appointments`],
+ [/^(\d+) pets cadastrados$/,m=>`${m[1]} registered pets`],
+ [/^Tutores \((\d+)\)$/,m=>`Clients (${m[1]})`],
  [/^(\d+) agendamentos recebidos pelo aplicativo\.$/,m=>`${m[1]} appointments received from the app.`],
  [/^(\d+) agendamento recebido pelo aplicativo\.$/,m=>`${m[1]} appointment received from the app.`],
  [/^PASSO (\d+)$/,m=>`STEP ${m[1]}`],
@@ -556,6 +618,7 @@ const dynamic:[RegExp,(match:RegExpMatchArray)=>string][]=[
  [/^Ver agendamento de (.+)$/,m=>`View ${m[1]}'s appointment`],
  [/^(.+) \| Gestão veterinária$/,m=>`${m[1]} | Veterinary management`],
 ];
-function english(value:string){const leading=value.match(/^\s*/)?.[0]||'',trailing=value.match(/\s*$/)?.[0]||'',key=value.trim();if(!key)return value;const exact=dictionary.get(key);if(exact)return leading+exact+trailing;for(const [pattern,replace] of dynamic){const match=key.match(pattern);if(match)return leading+replace(match)+trailing}return value}
-function translateTree(root:Node){if(root.nodeType===Node.TEXT_NODE){const node=root as Text,nodeValue=node.nodeValue||'',next=english(nodeValue);if(next!==nodeValue)node.nodeValue=next;return}if(!(root instanceof Element))return;if(['SCRIPT','STYLE'].includes(root.tagName))return;for(const attribute of ['placeholder','aria-label','title']){const value=root.getAttribute(attribute);if(value){const next=english(value);if(next!==value)root.setAttribute(attribute,next)}}for(const child of Array.from(root.childNodes))translateTree(child)}
-export function CrmEnglish(){useEffect(()=>{const previous=document.documentElement.lang;document.documentElement.lang='en';translateTree(document.documentElement);const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='characterData')translateTree(record.target);else if(record.type==='attributes')translateTree(record.target);else for(const node of Array.from(record.addedNodes))translateTree(node)}});observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});return()=>{observer.disconnect();document.documentElement.lang=previous}},[]);return null}
+type PanelLocale='en'|'pt-BR'|'pt-PT';
+function translate(value:string,locale:PanelLocale){const leading=value.match(/^\s*/)?.[0]||'',trailing=value.match(/\s*$/)?.[0]||'',key=value.trim();if(!key)return value;const base=brazilTerms.get(key)||key;if(locale==='en'){const exact=dictionary.get(base);if(exact)return leading+exact+trailing;for(const [pattern,replace] of dynamic){const match=base.match(pattern);if(match)return leading+replace(match)+trailing}return value}const portuguese=reverseDictionary.get(base)||base;return leading+(locale==='pt-PT'?portugalTerms.get(portuguese)||portuguese:portuguese)+trailing}
+function translateTree(root:Node,locale:PanelLocale){if(root.nodeType===Node.TEXT_NODE){const node=root as Text,nodeValue=node.nodeValue||'',next=translate(nodeValue,locale);if(next!==nodeValue)node.nodeValue=next;return}if(!(root instanceof Element))return;if(['SCRIPT','STYLE'].includes(root.tagName))return;for(const attribute of ['placeholder','aria-label','title']){const value=root.getAttribute(attribute);if(value){const next=translate(value,locale);if(next!==value)root.setAttribute(attribute,next)}}for(const child of Array.from(root.childNodes))translateTree(child,locale)}
+export function CrmEnglish(){const {data}=useClinic();const brand=data.settings[0];const locale:PanelLocale=brand.panelLanguage==='pt-BR'?'pt-BR':brand.panelLanguage==='pt-PT'||brand.panelLanguage==='pt'?'pt-PT':brand.panelLanguage==='en'?'en':brand.country==='PT'?'pt-PT':brand.country==='BR'?'pt-BR':'en';useEffect(()=>{const previous=document.documentElement.lang;document.documentElement.lang=locale;translateTree(document.documentElement,locale);const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='characterData')translateTree(record.target,locale);else if(record.type==='attributes')translateTree(record.target,locale);else for(const node of Array.from(record.addedNodes))translateTree(node,locale)}});observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});return()=>{observer.disconnect();document.documentElement.lang=previous}},[locale]);return null}

@@ -12,6 +12,10 @@ export const isCountry=(value:unknown):value is CountryCode=>typeof value==='str
 export const countryName=(code:string)=>countries.find(item=>item[0]===code)?.[1]||code;
 export const countryFlag=(code:string)=>isCountry(code)?String.fromCodePoint(...code.split('').map(letter=>127397+letter.charCodeAt(0))):'🌐';
 export const countryLabel=(code:string)=>`${countryFlag(code)} ${countryName(code)}`;
+const euroCountries=new Set(['IE','PT','ES','FR','DE','IT','NL','BE','LU','AT','FI','EE','LV','LT','SK','SI','HR','BG','GR','CY','MT','ME']);
+const currencies:Record<string,string>={US:'USD',CA:'CAD',BR:'BRL',GB:'GBP',CH:'CHF',DK:'DKK',SE:'SEK',NO:'NOK',IS:'ISK',PL:'PLN',CZ:'CZK',HU:'HUF',RO:'RON',AL:'ALL',BA:'BAM',MK:'MKD',RS:'RSD',UA:'UAH',MD:'MDL',TR:'TRY',AU:'AUD',NZ:'NZD',MX:'MXN',AR:'ARS',CL:'CLP',CO:'COP',UY:'UYU',PE:'PEN'};
+export const currencyForCountry=(country:string)=>euroCountries.has(country)?'EUR':currencies[country]||null;
+export const localeForCountry=(country:string)=>({BR:'pt-BR',PT:'pt-PT',US:'en-US',CA:'en-CA',GB:'en-GB',IE:'en-IE',ES:'es-ES',FR:'fr-FR',DE:'de-DE',IT:'it-IT',NL:'nl-NL',BE:'nl-BE',LU:'fr-LU',CH:'de-CH',AT:'de-AT',DK:'da-DK',SE:'sv-SE',NO:'nb-NO',FI:'fi-FI',IS:'is-IS',EE:'et-EE',LV:'lv-LV',LT:'lt-LT',PL:'pl-PL',CZ:'cs-CZ',SK:'sk-SK',HU:'hu-HU',SI:'sl-SI',HR:'hr-HR',RO:'ro-RO',BG:'bg-BG',GR:'el-GR',CY:'el-CY',MT:'mt-MT',AU:'en-AU',NZ:'en-NZ',MX:'es-MX',AR:'es-AR',CL:'es-CL',CO:'es-CO',UY:'es-UY',PE:'es-PE'} as Record<string,string>)[country]||'en-US';
 export const suggestedCountry=(locale:string)=>{const code=locale.split(/[-_]/)[1]?.toUpperCase();return isCountry(code)?code:''};
 export const countryZones=(country:string):string[]=>{
  if(country==='US')return ['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Anchorage','Pacific/Honolulu'];
