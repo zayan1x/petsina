@@ -25,6 +25,8 @@ export async function request<T>(token:string|null,query='',body?:unknown,method
 export const fetchSnapshot=(token:string)=>request<MobileSnapshot>(token);
 export const redeem=(code:string,tenantId?:string)=>request<{token:string}>(null,'',{action:'redeem',code:code.trim(),tenantId});
 export const searchEstablishments=(query:string,country='BR')=>request<{establishments:Establishment[]}>(null,'/establishments?'+new URLSearchParams({q:query,country}));
+export interface NearbyPlace {id:string;name:string;address:string;latitude?:number;longitude?:number;mapsUrl:string;type:string}
+export const nearbyPlaces=(latitude:number,longitude:number,language:string)=>request<{places:NearbyPlace[]}>(null,'/nearby?'+new URLSearchParams({lat:String(latitude),lng:String(longitude),lang:language}));
 export const establishmentAvailability=(tenantId:string,selection?:{service?:string;unit?:string;professional?:string})=>request<EstablishmentAvailability>(null,'/establishments?'+new URLSearchParams({tenantId,...selection}).toString());
 export const createEstablishmentBooking=(token:string,record:EstablishmentBooking)=>request<MobileSnapshot>(token,'/establishments',{action:'book',record});
 export const createBooking=(token:string,revision:number,record:Booking)=>request<MobileSnapshot>(token,'',{action:'book',revision,record});
