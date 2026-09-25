@@ -1,7 +1,7 @@
 import {localeTag} from './translations';
 import {LocalizedPressable as Pressable,LocalizedText as Text,LocalizedInput as TextInput} from './i18n';
 import React,{useState} from 'react';
-import {Image,ScrollView,View} from 'react-native';
+import {Image,Platform,ScrollView,View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import type {Appointment,Establishment,EstablishmentCategory,MobileSnapshot,Pet,PetDocument} from '../../shared/mobile-contract';
 import {photoSource} from './api';
@@ -17,7 +17,20 @@ export type Sheet={kind:'pet';pet:Pet}|{kind:'document';doc:PetDocument}|{kind:'
 export type ScreenProps={data:MobileSnapshot;token:string|null;demo:boolean;canAddPet:boolean;go:(tab:Tab,sub?:string)=>void;open:(sheet:Sheet)=>void;remind:(id:string,date:string)=>void;share:(pet:Pet,doc?:PetDocument)=>void;contact:(kind:'phone'|'email'|'maps')=>void;savePreferences:(id:string,preferences:import('../../shared/mobile-contract').PetPreferences)=>Promise<void>;saveRegion:(country:string,area:string)=>Promise<void>;careAction:(body:Record<string,unknown>)=>Promise<MobileSnapshot&{invite?:{code:string;expiresAt:number}}> ;enableCareReminders:()=>Promise<void>;petId:string;setPetId:(id:string)=>void;health:string;setHealth:(tab:string)=>void;establishmentCategories:EstablishmentCategory[];setEstablishmentCategories:(value:EstablishmentCategory[])=>void};
 export const upcoming=(data:MobileSnapshot)=>data.appointments.filter(a=>a.date>=dateKey()&&!['Cancelado','Concluído','Faltou'].includes(a.status)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 function PetFilter({data,petId,setPetId}:ScreenProps){return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}><Chip label="Todos os pets" selected={petId==='all'} color={data.clinic.color} onPress={()=>setPetId('all')}/>{data.pets.map(p=><Chip key={p.id} label={p.name} selected={petId===p.id} color={data.clinic.color} onPress={()=>setPetId(p.id)}/>)}</ScrollView>}
-function AppointmentCard({a,data,remind}:{a:Appointment}&Pick<ScreenProps,'data'|'remind'>){const dark=useProfilePreferences().preferences.appearance==='dark';return <Card><View style={s.row}><View style={[s.dateTile,dark&&{backgroundColor:'#2b3140'}]}><Text style={s.dateNumber}>{a.date.slice(8)}</Text><Text style={s.dateMonth}>{new Date(a.date+'T12:00:00').toLocaleDateString(localeTag(),{month:'short'})}</Text></View><View style={s.grow}><Text style={s.cardTitle}>{a.service}</Text><Text style={s.muted}>{data.pets.find(p=>p.id===a.petId)?.name} · {a.time}</Text><Tag label={a.status} tone={a.status==='Confirmado'?'green':'gray'}/></View></View><View style={s.divider}/><View style={s.between}><View style={s.grow}><Text verbatim style={[s.link,{color:colors.primary}]}>{a.establishment||data.clinic.name}</Text><Text style={s.small}>{a.professional}</Text><Text style={s.small}>{a.unit}</Text></View>{!['Concluído','Cancelado','Faltou'].includes(a.status)&&<RoundButton name="notifications-outline" label={'Lembrar '+a.service} color={data.clinic.color} onPress={()=>remind(a.id,a.date+'T'+a.time+':00-03:00')}/>}</View></Card>}
+function AppointmentCard({a,data,token,remind}:{a:Appointment}&Pick<ScreenProps,'data'|'token'|'remind'>){
+ const dark=useProfilePreferences().preferences.appearance==='dark';
+ const pet=data.pets.find(p=>p.id===a.petId),photo=pet&&photoSource(pet.photo||'',token);
+ return <Card>
+  <View style={s.row}>
+   <View style={[s.dateTile,dark&&{backgroundColor:'#2b3140'}]}><Text style={s.dateNumber}>{a.date.slice(8)}</Text><Text style={s.dateMonth}>{new Date(a.date+'T12:00:00').toLocaleDateString(localeTag(),{month:'short'})}</Text></View>
+   <View style={s.grow}><Text style={s.cardTitle}>{a.service}</Text><Text style={s.muted}>{pet?.name} · {a.time}</Text><Tag label={a.status} tone={a.status==='Confirmado'?'green':'gray'}/></View>
+   <View style={{width:44,height:44,borderRadius:22,overflow:'hidden',borderWidth:1.5,borderColor:dark?'#717195':'#d8d4ed',backgroundColor:dark?'#2b3140':'#f0edf8',alignItems:'center',justifyContent:'center'}}>
+    {photo?<SecureImage source={photo} accessibilityLabel={pet?.name?`Foto de ${pet.name}`:'Foto do pet'} resizeMode="cover" style={{width:44,height:44,borderRadius:22,...(Platform.OS==='web'?{objectPosition:'center 35%' as const}:null)}}/>:<Icon name="paw" size={20} color={dark?'#aaa5ee':'#8580c4'}/>}
+   </View>
+  </View>
+  <View style={s.divider}/><View style={s.between}><View style={s.grow}><Text verbatim style={[s.link,{color:colors.primary}]}>{a.establishment||data.clinic.name}</Text><Text style={s.small}>{a.professional}</Text><Text style={s.small}>{a.unit}</Text></View>{!['Concluído','Cancelado','Faltou'].includes(a.status)&&<RoundButton name="notifications-outline" label={'Lembrar '+a.service} color={data.clinic.color} onPress={()=>remind(a.id,a.date+'T'+a.time+':00-03:00')}/>}</View>
+ </Card>;
+}
 export function Home(p:ScreenProps){
  const {data,token,go,open}=p,brand=data.clinic.color,next=upcoming(data)[0],dark=useProfilePreferences().preferences.appearance==='dark';
  return <><View style={s.between}><View><Text style={s.muted}>Olá, {data.tutor.name.split(' ')[0]} 👋</Text><Text style={[s.title,{fontSize:25,lineHeight:31}]}>Como estão seus pets?</Text></View><RoundButton name="notifications-outline" label="Meus próximos cuidados" color={brand} onPress={()=>go('agenda')}/></View>
