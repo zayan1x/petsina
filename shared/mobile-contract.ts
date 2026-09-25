@@ -21,7 +21,9 @@ export interface MobileSnapshot {
 export interface PersonalPetInput {id?:string;name:string;species:string;breed:string;sex:string;photo:string}
 export interface Booking {id:string;petId:string;date:string;time:string;service:string;professional:string;unit:string;notes:string}
 export const mobileServices=['Consulta veterinária','Retorno','Vacinação','Exame','Banho e tosa','Banho','Tosa','Pet shop'];
-export interface Establishment {id:string;name:string;subtitle:string;address:string;phone:string;hasCatalog?:boolean}
+export const establishmentCategories=['Clínica veterinária','Banho e tosa','Pet shop','ONG de adoção','Canil'] as const;
+export type EstablishmentCategory=typeof establishmentCategories[number];
+export interface Establishment {id:string;name:string;subtitle:string;address:string;phone:string;category?:EstablishmentCategory;hasCatalog?:boolean}
 export interface ShopProduct {id:string;name:string;description:string;petType:string;price:number;quantity:number;unit:string}
 export interface ShopCatalog {establishment:Establishment;currency:string;pickup:boolean;delivery:boolean;deliveryFee:number;deliveryArea:string;units:{name:string;address:string}[];products:ShopProduct[]}
 export interface ShopOrderInput {id:string;tenantId:string;unit:string;fulfillment:'pickup'|'delivery';address?:string;notes?:string;items:{productId:string;quantity:number}[]}

@@ -2,7 +2,7 @@ import {database,AppError} from '@/lib/vet-store';
 import {firebaseIdentity} from '@/lib/firebase-identity';
 import {accountSnapshot} from '@/lib/mobile-store';
 import type {VetData} from '@/lib/vet-data';
-import {mobileServices,type EstablishmentBooking} from '@/shared/mobile-contract';
+import {establishmentCategories,mobileServices,type EstablishmentBooking} from '@/shared/mobile-contract';
 import {recordBelongsToUnit} from '@/lib/unit-scope';
 import {isCountry} from '@/shared/regions';
 
@@ -14,10 +14,11 @@ const clean=(value:unknown,max:number)=>typeof value==='string'?value.trim().sli
 const roleFor=(service:string)=>/Banho|Tosa|Pet shop/.test(service)?'Banho e tosa':'Veterinário';
 
 export async function GET(request:Request){
- const url=new URL(request.url),tenantId=url.searchParams.get('tenantId')?.trim()||'',q=url.searchParams.get('q')?.trim()||'',country=url.searchParams.get('country')||'BR';
+ const url=new URL(request.url),tenantId=url.searchParams.get('tenantId')?.trim()||'',q=url.searchParams.get('q')?.trim()||'',country=url.searchParams.get('country')||'BR',categories=(url.searchParams.get('categories')||'').split(',').filter(Boolean);
  if(tenantId)return availability(tenantId,{service:url.searchParams.get('service')||'',unit:url.searchParams.get('unit')||'',professional:url.searchParams.get('professional')||''});
  if(!isCountry(country))return Response.json({error:'Selecione um país válido.'},{status:400,headers});
- if(q.length<1||q.length>80)return Response.json({establishments:[]},{headers});
+ if(q.length>80||!q&&categories.length===0)return Response.json({establishments:[]},{headers});
+ if(categories.length>establishmentCategories.length||categories.some(category=>!establishmentCategories.some(allowed=>allowed===category)))return Response.json({error:'Tipo de estabelecimento inválido.'},{status:400,headers});
  try{
   const result=await database().prepare(`SELECT id,payload,
    json_extract(payload,'$.settings[0].name') AS name,
@@ -26,11 +27,11 @@ export async function GET(request:Request){
    json_extract(payload,'$.settings[0].phone') AS phone
    FROM tenants WHERE status='Ativa' AND json_extract(payload,'$.settings[0].mobileDirectory')=1
    AND COALESCE(NULLIF(json_extract(payload,'$.settings[0].country'),''),'BR')=?
-   AND (instr(lower(json_extract(payload,'$.settings[0].name')),lower(?))>0
+   AND (${categories.length?`COALESCE(NULLIF(json_extract(payload,'$.settings[0].establishmentType'),''),'Clínica veterinária') IN (${categories.map(()=>'?').join(',')}) AND `:''}(instr(lower(json_extract(payload,'$.settings[0].name')),lower(?))>0
     OR instr(lower(json_extract(payload,'$.settings[0].subtitle')),lower(?))>0
-    OR instr(lower(json_extract(payload,'$.settings[0].address')),lower(?))>0)
-   ORDER BY name LIMIT 12`).bind(country,q,q,q).all();
-  return Response.json({establishments:(result.results as unknown as EstablishmentRow[]).map(r=>{const d=JSON.parse(r.payload) as VetData;return {id:r.id,name:r.name||'',subtitle:r.subtitle||'',address:r.address||'',phone:r.phone||'',hasCatalog:d.settings?.[0]?.establishmentType==='Pet shop'||d.inventory?.some(i=>i.saleVisibility==='Publicado'&&i.archived!==true)}})},{headers});
+    OR instr(lower(json_extract(payload,'$.settings[0].address')),lower(?))>0))
+   ORDER BY name LIMIT 24`).bind(country,...categories,q,q,q).all();
+  return Response.json({establishments:(result.results as unknown as EstablishmentRow[]).map(r=>{const d=JSON.parse(r.payload) as VetData;return {id:r.id,name:r.name||'',subtitle:r.subtitle||'',address:r.address||'',phone:r.phone||'',category:d.settings?.[0]?.establishmentType||'Clínica veterinária',hasCatalog:d.settings?.[0]?.establishmentType==='Pet shop'||d.inventory?.some(i=>i.saleVisibility==='Publicado'&&i.archived!==true)}})},{headers});
  }catch(e){return failure(e,'Não foi possível buscar estabelecimentos.');}
 }
 
@@ -77,7 +78,7 @@ async function availability(tenantId:string,selection:{service:string;unit:strin
   const tenant=await database().prepare("SELECT id,payload FROM tenants WHERE id=? AND status='Ativa' AND json_extract(payload,'$.settings[0].mobileDirectory')=1").bind(tenantId).first<{id:string;payload:string}>();
   if(!tenant)throw new AppError('Estabelecimento não encontrado.',404);
   const data=JSON.parse(tenant.payload) as VetData,b=data.settings[0],units=data.units.filter(value=>value.active!==false).map(value=>({id:value.id,name:String(value.name)}));
-  const establishment={id:tenant.id,name:String(b.name||''),subtitle:String(b.subtitle||''),address:String(b.address||''),phone:String(b.phone||'')};
+  const establishment={id:tenant.id,name:String(b.name||''),subtitle:String(b.subtitle||''),address:String(b.address||''),phone:String(b.phone||''),category:b.establishmentType||'Clínica veterinária'};
   const unit=selection.unit||units[0]?.name||'',professionals=data.team.filter(value=>value.active!==false&&['Veterinário','Banho e tosa'].includes(value.role)&&recordBelongsToUnit(data,'team',value,unit)).map(value=>({id:value.id,name:String(value.name),role:String(value.role)}));
   const services=mobileServices.filter(service=>professionals.some(value=>value.role===roleFor(service)));
   const service=selection.service||services[0]||'',professional=selection.professional||professionals.find(value=>value.role===roleFor(service))?.name||'';

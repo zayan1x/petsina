@@ -534,6 +534,19 @@ Região atualizada.|Region updated.|Región actualizada.
 Não foi possível atualizar sua região.|Could not update your region.|No se pudo actualizar tu región.
 Salvar região|Save region|Guardar región
 Alterar região|Change region|Cambiar región
+Clínica veterinária|Veterinary clinic|Clínica veterinaria
+Banho e tosa|Grooming|Baño y peluquería
+Pet shop|Pet shop|Tienda de mascotas
+ONG de adoção|Adoption shelter|Refugio de adopción
+Canil|Kennel|Criadero
+Tipos de estabelecimento|Establishment types|Tipos de establecimiento
+Buscar estabelecimentos|Find establishments|Buscar establecimientos
+Clínicas, lojas, banho e tosa, ONGs e canis|Clinics, shops, grooming, shelters and kennels|Clínicas, tiendas, peluquerías, refugios y criaderos
+Estabelecimentos PetSINA|PetSINA establishments|Establecimientos PetSINA
+Conhecer|View|Conocer
+Entrar em contato|Contact|Contactar
+Veja os dados deste estabelecimento e entre em contato diretamente.|See this establishment's details and contact them directly.|Consulta los datos de este establecimiento y contacta directamente.
+Encontre estabelecimentos da sua região. Agende cuidados ou fale diretamente com ONGs e canis.|Find local establishments. Book care or contact shelters and kennels directly.|Encuentra establecimientos de tu región. Reserva servicios o contacta directamente con refugios y criaderos.
 `;
 export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
 export const englishSource:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [en,[pt,es]]}));

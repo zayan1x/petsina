@@ -3,32 +3,33 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Animated,Linking,StyleSheet,View} from 'react-native';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
-import type {Establishment,EstablishmentAvailability,MobileSnapshot,Pet} from '../../shared/mobile-contract';
+import type {Establishment,EstablishmentAvailability,EstablishmentCategory,MobileSnapshot,Pet} from '../../shared/mobile-contract';
 import {ApiError,createEstablishmentBooking,establishmentAvailability,nearbyPlaces,photoSource,searchEstablishments,type NearbyPlace} from './api';
 import {localeTag,translate} from './translations';
 import {Action,Card,Chip,colors,Empty,Icon,PetFace,s} from './ui';
 import {useProfilePreferences} from './profile-preferences';
 import {countryName} from '../../shared/regions';
 import {ShopView} from './shop';
+import {EstablishmentSelector} from './establishment-selector';
 
-export function EstablishmentSearch({selected,onSelect,purpose='connect',onBook,onShop,country='BR'}:{selected:Establishment|null;onSelect:(value:Establishment|null)=>void;purpose?:'connect'|'book';onBook?:(establishment:Establishment)=>void;onShop?:(establishment:Establishment)=>void;country?:string}){
+export function EstablishmentSearch({selected,onSelect,purpose='connect',onBook,onShop,country='BR',categories=[]}:{selected:Establishment|null;onSelect:(value:Establishment|null)=>void;purpose?:'connect'|'book';onBook?:(establishment:Establishment)=>void;onShop?:(establishment:Establishment)=>void;country?:string;categories?:EstablishmentCategory[]}){
  const dark=useProfilePreferences().preferences.appearance==='dark',{locale}=useLanguage();
  const [query,setQuery]=useState(''),[results,setResults]=useState<Establishment[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState('');
  const normalized=query.trim().toLocaleLowerCase();
  const visibleResults=useMemo(()=>results.filter(item=>[item.name,item.subtitle,item.address].some(value=>value?.toLocaleLowerCase().includes(normalized))),[results,normalized]);
- useEffect(()=>{let active=true;setError('');setLoading(false);if(!query.trim()){setResults([]);return}setLoading(true);
-  const timer=setTimeout(()=>{void searchEstablishments(query.trim(),country).then(value=>{if(active)setResults(value.establishments)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)})},140);
+ useEffect(()=>{let active=true;setError('');setLoading(false);if(!query.trim()&&!categories.length){setResults([]);return}setLoading(true);
+  const timer=setTimeout(()=>{void searchEstablishments(query.trim(),country,categories).then(value=>{if(active)setResults(value.establishments)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)})},140);
   return()=>{active=false;clearTimeout(timer)};
- },[query,country]);
+ },[query,country,categories]);
  return <View style={{gap:12}}>
   <Text style={d.label}>{purpose==='book'?'Onde você quer cuidar?':'Encontre sua clínica ou pet shop'}</Text>
   <Text style={d.hint}>Searching in {countryName(country)}.</Text>
   <View style={[d.search,dark&&{backgroundColor:'#202532'}]}><Icon name="search-outline" color={colors.muted} size={20}/><TextInput accessibilityLabel="Pesquisar estabelecimento" placeholder={purpose==='book'?'Nome, bairro ou cidade':'Nome do estabelecimento'} placeholderTextColor="#989aaa" value={query} maxLength={80} onChangeText={value=>{setQuery(value);onSelect(null)}} style={d.input}/>{loading&&<ActivityIndicator size="small" color={colors.primary}/>}</View>
-  {purpose==='book'&&<NearbyPlaces query={query} dark={dark} locale={locale}/>}
-  {error?<Text accessibilityLiveRegion="polite" style={d.hint}>{error}</Text>:!loading&&query.trim().length>=1&&!visibleResults.length?<Text style={d.hint}>Nenhuma empresa PetSINA encontrada. Tente outro nome ou use o código da clínica.</Text>:null}
-  {!!visibleResults.length&&purpose==='book'&&<Text style={d.label}>Agendamento no PetSINA</Text>}
+  {purpose==='book'&&!categories.length&&<NearbyPlaces query={query} dark={dark} locale={locale}/>}
+  {error?<Text accessibilityLiveRegion="polite" style={d.hint}>{error}</Text>:!loading&&(query.trim().length>=1||categories.length>0)&&!visibleResults.length?<Text style={d.hint}>Nenhuma empresa PetSINA encontrada. Tente outro nome ou use o código da clínica.</Text>:null}
+  {!!visibleResults.length&&purpose==='book'&&<Text style={d.label}>Estabelecimentos PetSINA</Text>}
   {visibleResults.map((item,index)=><AnimatedEstablishment key={query+'-'+item.id} item={item} index={index} query={query.trim()} dark={dark} selected={selected?.id===item.id} onPress={()=>onSelect(item)}/>)}
-  {selected&&<View style={[d.linkInfo,dark&&{backgroundColor:'#252a3a'}]}><Text verbatim style={d.name}>{translate(purpose==='book'?'Agendar em':'Conectar com',locale)+' '+selected.name}</Text><Text style={d.hint}>{purpose==='book'?'Escolha o cuidado, seu pet e um horário livre na agenda do estabelecimento.':'A recepção confirma seu cadastro e vincula seus pets antes da primeira reserva pelo aplicativo.'}</Text>{purpose==='book'&&onBook?<Action title="Começar agendamento" icon="calendar-outline" onPress={()=>onBook(selected)}/>:selected.phone.replace(/\D/g,'').length>=10&&<Pressable accessibilityRole="button" onPress={()=>void Linking.openURL('tel:'+selected.phone.replace(/\D/g,'')).catch(()=>setError('Não foi possível abrir a ligação.'))} style={d.contact}><Icon name="call-outline" color={colors.primary} size={17}/><Text style={{color:colors.primary,fontWeight:'700'}}>Solicitar acesso à recepção</Text></Pressable>}{purpose==='book'&&selected.hasCatalog&&onShop&&<Action title={locale==='pt'?'Ver produtos da loja':locale==='es'?'Ver productos':'Browse shop products'} icon="storefront-outline" secondary onPress={()=>onShop(selected)}/>}</View>}
+  {selected&&<View style={[d.linkInfo,dark&&{backgroundColor:'#252a3a'}]}><Text verbatim style={d.name}>{translate(purpose==='book'?['ONG de adoção','Canil'].includes(selected.category||'')?'Conhecer':'Agendar em':'Conectar com',locale)+' '+selected.name}</Text><Text style={d.hint}>{purpose==='book'?['ONG de adoção','Canil'].includes(selected.category||'')?'Veja os dados deste estabelecimento e entre em contato diretamente.':'Escolha o cuidado, seu pet e um horário livre na agenda do estabelecimento.':'A recepção confirma seu cadastro e vincula seus pets antes da primeira reserva pelo aplicativo.'}</Text>{purpose==='book'&&onBook&&!['ONG de adoção','Canil'].includes(selected.category||'')?<Action title="Começar agendamento" icon="calendar-outline" onPress={()=>onBook(selected)}/>:selected.phone.replace(/\D/g,'').length>=10&&<Pressable accessibilityRole="button" onPress={()=>void Linking.openURL('tel:'+selected.phone.replace(/\D/g,'')).catch(()=>setError('Não foi possível abrir a ligação.'))} style={d.contact}><Icon name="call-outline" color={colors.primary} size={17}/><Text style={{color:colors.primary,fontWeight:'700'}}>Entrar em contato</Text></Pressable>}{purpose==='book'&&selected.hasCatalog&&onShop&&<Action title={locale==='pt'?'Ver produtos da loja':locale==='es'?'Ver productos':'Browse shop products'} icon="storefront-outline" secondary onPress={()=>onShop(selected)}/>}</View>}
  </View>
 }
 
@@ -64,12 +65,12 @@ function AnimatedEstablishment({item,index,query,dark,selected,onPress}:{item:Es
 
 function HighlightedName({value,query,light=false}:{value:string;query:string;light?:boolean}){const start=value.toLocaleLowerCase().indexOf(query.toLocaleLowerCase()),style=[d.name,light&&d.darkSelectedText];if(start<0)return <Text verbatim style={style}>{value}</Text>;return <Text verbatim style={style}>{value.slice(0,start)}<Text verbatim style={[d.match,light&&{color:'#c9c5ff'}]}>{value.slice(start,start+query.length)}</Text>{value.slice(start+query.length)}</Text>}
 
-export function EstablishmentDirectory({currentTenantId,country,token,pets,onBook,onDone,onError}:{currentTenantId:string;country:string;token:string|null;pets:Pet[];onBook:()=>void;onDone:(value:MobileSnapshot)=>void;onError:(error:unknown)=>void}){
+export function EstablishmentDirectory({currentTenantId,country,token,pets,categories,onCategoriesChange,onBook,onDone,onError}:{currentTenantId:string;country:string;token:string|null;pets:Pet[];categories:EstablishmentCategory[];onCategoriesChange:(value:EstablishmentCategory[])=>void;onBook:()=>void;onDone:(value:MobileSnapshot)=>void;onError:(error:unknown)=>void}){
  const dark=useProfilePreferences().preferences.appearance==='dark';
  const [selected,setSelected]=useState<Establishment|null>(null),[preview,setPreview]=useState<Establishment|null>(null),[shop,setShop]=useState<Establishment|null>(null);
  if(shop)return <ShopView establishment={shop} token={token} onBack={()=>setShop(null)}/>;
  if(preview)return <ExternalBooking establishment={preview} token={token} pets={pets} onBack={()=>setPreview(null)} onDone={onDone} onError={onError}/>;
- return <View style={{gap:17}}><View style={[d.hero,dark&&{backgroundColor:'#1d3439'}]}><View style={d.heroIcon}><Icon name="location-outline" color={colors.primary} size={25}/></View><Text style={d.heroTitle}>Encontre o próximo cuidado.</Text><Text style={d.heroBody}>Busque por nome, bairro ou cidade e reserve diretamente nos horários liberados pela empresa.</Text></View><EstablishmentSearch purpose="book" country={country} selected={selected} onSelect={setSelected} onShop={setShop} onBook={establishment=>establishment.id===currentTenantId||currentTenantId==='demo'&&establishment.name.toLocaleLowerCase()==='petvia'?onBook():setPreview(establishment)}/></View>
+ return <View style={{gap:17}}><View style={[d.hero,dark&&{backgroundColor:'#1d3439'}]}><View style={d.heroIcon}><Icon name="location-outline" color={colors.primary} size={25}/></View><Text style={d.heroTitle}>Encontre o próximo cuidado.</Text><Text style={d.heroBody}>Encontre estabelecimentos da sua região. Agende cuidados ou fale diretamente com ONGs e canis.</Text></View><EstablishmentSelector selected={categories} onChange={value=>{setSelected(null);onCategoriesChange(value)}}/><EstablishmentSearch purpose="book" country={country} categories={categories} selected={selected} onSelect={setSelected} onShop={setShop} onBook={establishment=>establishment.id===currentTenantId||currentTenantId==='demo'&&establishment.name.toLocaleLowerCase()==='petvia'?onBook():setPreview(establishment)}/></View>
 }
 
 function ExternalBooking({establishment,token,pets,onBack,onDone,onError}:{establishment:Establishment;token:string|null;pets:Pet[];onBack:()=>void;onDone:(value:MobileSnapshot)=>void;onError:(error:unknown)=>void}){
