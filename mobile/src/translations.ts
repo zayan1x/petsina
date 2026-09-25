@@ -557,6 +557,25 @@ Conheça animais para adoção|Meet pets available for adoption|Conoce animales 
 Conheça o espaço e a equipe|Meet the place and team|Conoce el espacio y el equipo
 Seu espaço PetSINA|Your PetSINA space|Tu espacio PetSINA
 A vida do seu pet em um só lugar|Your pet's life in one place|La vida de tu mascota en un solo lugar
+Acesso compartilhado|Shared access|Acceso compartido
+Convide alguém para cuidar do seu pet|Invite someone to care for your pet|Invita a alguien a cuidar de tu mascota
+Escolha um pet e gere um código de uso único. O convite dá acesso às informações e rotinas desse pet, sem compartilhar os registros internos das clínicas.|Choose a pet and create a one-use code. The invitation gives access to this pet's details and routines without sharing clinics' internal records.|Elige una mascota y crea un código de un solo uso. La invitación da acceso a sus datos y rutinas sin compartir los registros internos de las clínicas.
+Qual pet você quer compartilhar?|Which pet would you like to share?|¿Qué mascota quieres compartir?
+Gerando código...|Creating code...|Creando código...
+Gerar código de convite|Create invitation code|Crear código de invitación
+Adicione um pet à sua conta para criar um convite.|Add a pet to your account to create an invitation.|Añade una mascota a tu cuenta para crear una invitación.
+Entre em uma conta PetSINA verificada para gerar convites.|Sign in to a verified PetSINA account to create invitations.|Inicia sesión en una cuenta PetSINA verificada para crear invitaciones.
+Código de uso único · válido por 30 minutos|One-use code · valid for 30 minutes|Código de un solo uso · válido durante 30 minutos
+Válido até|Valid until|Válido hasta
+neste dispositivo.|on this device.|en este dispositivo.
+Código copiado|Code copied|Código copiado
+Copiar código|Copy code|Copiar código
+Compartilhar código|Share code|Compartir código
+Usar um código recebido|Use a received code|Usar un código recibido
+Código de acesso|Access code|Código de acceso
+Use este código em Pets > Entrar na família. Ele vale por 30 minutos e só pode ser usado uma vez.|Use this code in Pets > Join a pet's family. It is valid for 30 minutes and can only be used once.|Usa este código en Mascotas > Unirse a la familia. Es válido durante 30 minutos y solo se puede usar una vez.
+Não foi possível criar o código.|Could not create the code.|No se pudo crear el código.
+Não foi possível copiar ou compartilhar o código.|Could not copy or share the code.|No se pudo copiar ni compartir el código.
 `;
 export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
 export const englishSource:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [en,[pt,es]]}));
