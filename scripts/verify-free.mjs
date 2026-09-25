@@ -38,7 +38,7 @@ try{
  const firebaseStaff=async(email,verified=true)=>{const token=await firebaseToken('staff-'+email,{email,email_verified:verified});const result=await req('/api/staff/auth',{idToken:token});return {...result,cookie:result.response.headers.get('set-cookie')?.split(';')[0]||''}};
  const firebaseOwner=await firebaseStaff('owner@example.com');assert.equal(firebaseOwner.status,200,JSON.stringify(firebaseOwner.data));assert.equal((await req('/api/clinic',null,firebaseOwner.cookie)).data.user.isSina,true);
  const firebaseMember=await firebaseStaff('shared@example.com');assert.equal(firebaseMember.status,200,JSON.stringify(firebaseMember.data));assert.equal((await req('/api/clinic',null,firebaseMember.cookie)).data.tenantId,a);
- const clinicToken=await firebaseToken('new-clinic',{email:'new-clinic@example.com'}),registered=await req('/api/staff/auth',{idToken:clinicToken,register:true,companyName:'Clínica Nova'});assert.equal(registered.status,200,JSON.stringify(registered.data));const registeredCookie=registered.response.headers.get('set-cookie')?.split(';')[0]||'',registeredClinic=await req('/api/clinic',null,registeredCookie);assert.equal(registeredClinic.status,200,JSON.stringify(registeredClinic.data));assert.equal(registeredClinic.data.data.settings[0].name,'Clínica Nova');assert.equal(registeredClinic.data.data.settings[0].setupCompleted,false);assert.equal(registeredClinic.data.data.units[0].name,'Unidade principal');assert.equal(registeredClinic.data.data.pets.length,0);
+ const clinicToken=await firebaseToken('new-clinic',{email:'new-clinic@example.com'}),registered=await req('/api/staff/auth',{idToken:clinicToken,register:true,companyName:'Clínica Nova',country:'BR',area:'SP'});assert.equal(registered.status,200,JSON.stringify(registered.data));const registeredCookie=registered.response.headers.get('set-cookie')?.split(';')[0]||'',registeredClinic=await req('/api/clinic',null,registeredCookie);assert.equal(registeredClinic.status,200,JSON.stringify(registeredClinic.data));assert.equal(registeredClinic.data.data.settings[0].name,'Clínica Nova');assert.equal(registeredClinic.data.data.settings[0].setupCompleted,false);assert.equal(registeredClinic.data.data.units[0].name,'Unidade principal');assert.equal(registeredClinic.data.data.pets.length,0);
  const newTenant=registeredClinic.data.tenantId,unitName='Unidade Aurora';
  async function configure(kind,record){const current=(await req('/api/clinic',null,registeredCookie)).data;const result=await req('/api/clinic',{tenantId:newTenant,revision:current.revision,selectedUnit:'Todas as unidades',action:'save',kind,record},registeredCookie);assert.equal(result.status,200,JSON.stringify(result.data));return result.data}
  await configure('team',{id:'first-vet',name:'Dra. Aurora',email:'aurora@example.com',role:'Veterinário',active:true,units:[unitName]});
@@ -54,7 +54,7 @@ try{
  await save(a,'settings',{...settings,name:'Visible Test Vet',mobileDirectory:true});
  const directory=await req('/api/mobile/establishments?q=visible');assert.equal(directory.status,200);assert.equal(directory.data.establishments.length,1);assert.equal(directory.data.establishments[0].id,a);
  assert.equal((await req('/api/mobile/establishments?q=Palmeiras')).data.establishments[0].id,a);
- assert.deepEqual(Object.keys(directory.data.establishments[0]).sort(),['address','id','name','phone','subtitle']);
+ assert.deepEqual(Object.keys(directory.data.establishments[0]).sort(),['address','category','hasCatalog','id','name','phone','subtitle']);
  assert.deepEqual((await req('/api/mobile/establishments?q=%25')).data.establishments,[]);
  await db.prepare("UPDATE tenants SET status='Pausada' WHERE id=?").bind(a).run();assert.deepEqual((await req('/api/mobile/establishments?q=visible')).data.establishments,[]);
  await db.prepare("UPDATE tenants SET status='Ativa' WHERE id=?").bind(a).run();
@@ -95,6 +95,24 @@ try{
  assert.equal((await mf.dispatchFetch(origin+'/api/mobile/file?key='+encodeURIComponent(personalKey),{headers:accountHeaders[1]})).status,404);
  const personalPreferences=await req('/api/mobile',{action:'pet-profile',petId:personalPetId,preferences:profile},'',accountHeaders[0]);assert.deepEqual(personalPreferences.data.pets[0].preferences,profile);
  assert.equal((await req('/api/mobile',{action:'pet-profile',petId:personalPetId,preferences:profile},'',accountHeaders[1])).status,404);
+ const sharedAvailability=await req('/api/mobile/establishments?tenantId='+encodeURIComponent(newTenant)+'&unit='+encodeURIComponent(unitName)+'&service='+encodeURIComponent('Consulta veterinária')+'&professional='+encodeURIComponent('Dra. Aurora'));
+ assert.equal(sharedAvailability.status,200,JSON.stringify(sharedAvailability.data));
+ const firstSlot=sharedAvailability.data.dates.find(item=>item.slots.length)?.date,firstTime=sharedAvailability.data.dates.find(item=>item.date===firstSlot)?.slots[0];
+ assert.ok(firstSlot&&firstTime);
+ const sharedBooking={tenantId:newTenant,accountPetId:personalPetId,service:'Consulta veterinária',unit:unitName,professional:'Dra. Aurora',date:firstSlot,time:firstTime,notes:'Agendamento familiar',id:crypto.randomUUID()};
+ assert.equal((await req('/api/mobile/establishments',{action:'book',record:sharedBooking},'',accountHeaders[1])).status,404);
+ const familyInvite=await req('/api/mobile/care',{action:'invite',petId:personalPetId},'',accountHeaders[0]);assert.equal(familyInvite.status,200,JSON.stringify(familyInvite.data));
+ const familyJoin=await req('/api/mobile/care',{action:'join',code:familyInvite.data.invite.code},'',accountHeaders[1]);assert.equal(familyJoin.status,200,JSON.stringify(familyJoin.data));
+ const caregiverBooking=await req('/api/mobile/establishments',{action:'book',record:sharedBooking},'',accountHeaders[1]);assert.equal(caregiverBooking.status,200,JSON.stringify(caregiverBooking.data));
+ assert.ok(caregiverBooking.data.appointments.some(item=>item.id===sharedBooking.id&&item.petId===personalPetId));
+ assert.ok((await req('/api/mobile',null,'',accountHeaders[0])).data.appointments.some(item=>item.id===sharedBooking.id));
+ assert.equal((await db.prepare('SELECT uid FROM mobile_clinic_pet_links WHERE tenant_id=? AND account_pet_id=?').bind(newTenant,personalPetId).first()).uid,'firebase-a');
+ const clinicSharedBooking=(await req('/api/clinic?tenant='+newTenant,null,registeredCookie)).data.data.appointments.find(item=>item.id===sharedBooking.id);
+ assert.match(clinicSharedBooking.notes,/Agendado por cuidador/);
+ const removedCaregiver=await req('/api/mobile/care',{action:'remove-member',petId:personalPetId,memberUid:'firebase-b'},'',accountHeaders[0]);assert.equal(removedCaregiver.status,200);
+ assert.equal((await req('/api/mobile/establishments',{action:'book',record:{...sharedBooking,id:crypto.randomUUID()}},'',accountHeaders[1])).status,404);
+ assert.ok(!(await req('/api/mobile',null,'',accountHeaders[1])).data.appointments.some(item=>item.id===sharedBooking.id));
+ console.log('PASS invited caregiver can book only the shared pet; owner sees the appointment and revocation ends access.');
  assert.equal((await req('/api/mobile',null,'',{Authorization:'Bearer '+await firebaseToken('firebase-a',{email_verified:false})})).status,401);
  const accountInvite=await req('/api/mobile/access',{action:'invite',tenantId:a,tutorId:'test-tutor'},owner);
  assert.equal((await req('/api/mobile',{action:'firebase-link',code:accountInvite.data.code,tenantId:b},'',accountHeaders[0])).status,409);

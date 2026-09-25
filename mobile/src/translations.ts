@@ -560,6 +560,10 @@ A vida do seu pet em um só lugar|Your pet's life in one place|La vida de tu mas
 Acesso compartilhado|Shared access|Acceso compartido
 Convide alguém para cuidar do seu pet|Invite someone to care for your pet|Invita a alguien a cuidar de tu mascota
 Escolha um pet e gere um código de uso único. O convite dá acesso às informações e rotinas desse pet, sem compartilhar os registros internos das clínicas.|Choose a pet and create a one-use code. The invitation gives access to this pet's details and routines without sharing clinics' internal records.|Elige una mascota y crea un código de un solo uso. La invitación da acceso a sus datos y rutinas sin compartir los registros internos de las clínicas.
+Escolha um pet e gere um código de uso único. A pessoa convidada poderá acompanhar os cuidados e agendar serviços para esse pet. Os registros clínicos internos continuam protegidos.|Choose a pet and create a one-use code. The invited person can follow this pet's care and book services for them. Internal clinical records remain protected.|Elige una mascota y crea un código de un solo uso. La persona invitada podrá seguir sus cuidados y reservar servicios para ella. Los registros clínicos internos siguen protegidos.
+Compartilhado comigo|Shared with me|Compartido conmigo
+O cuidado é um trabalho em equipe|Care is a team effort|Cuidar es un trabajo en equipo
+Convide alguém com uma conta PetSINA verificada para acompanhar os cuidados, registrar rotinas e agendar serviços para este pet. Os registros internos da clínica continuam protegidos.|Invite someone with a verified PetSINA account to follow this pet's care, log routines and book appointments. Internal clinic records remain protected.|Invita a alguien con una cuenta PetSINA verificada para seguir sus cuidados, registrar rutinas y reservar servicios para esta mascota. Los registros internos de la clínica siguen protegidos.
 Qual pet você quer compartilhar?|Which pet would you like to share?|¿Qué mascota quieres compartir?
 Gerando código...|Creating code...|Creando código...
 Gerar código de convite|Create invitation code|Crear código de invitación

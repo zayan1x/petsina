@@ -74,12 +74,15 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  const pets=await familyPets(identity.uid);
  const care=await familySnapshot(identity.uid,pets.map(p=>p.id));
  const links=(await db.prepare('SELECT tenant_id,clinic_pet_id,account_pet_id FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid).all<{tenant_id:string;clinic_pet_id:string;account_pet_id:string}>()).results;
+ // Family access includes appointments for the shared pet; clinical history remains owner-scoped below.
+ const sharedOwners=new Map(pets.filter(pet=>pet.uid!==identity.uid).map(pet=>[pet.id,pet.uid]));
+ const sharedLinks=sharedOwners.size?(await db.prepare(`SELECT uid,tenant_id,clinic_pet_id,account_pet_id FROM mobile_clinic_pet_links WHERE account_pet_id IN (${[...sharedOwners].map(()=>'?').join(',')})`).bind(...sharedOwners.keys()).all<{uid:string;tenant_id:string;clinic_pet_id:string;account_pet_id:string}>()).results.filter(link=>sharedOwners.get(link.account_pet_id)===link.uid):[];
  const appointments:MobileSnapshot['appointments']=[];
  const vaccines:MobileSnapshot['vaccines']=[],documents:MobileSnapshot['documents']=[],visits:MobileSnapshot['visits']=[],weights:MobileSnapshot['weights']=[];
  const accessiblePetIds=new Set(pets.map(p=>p.id));
- for(const tenantId of [...new Set(links.map(link=>link.tenant_id))]){
+ for(const tenantId of [...new Set([...links,...sharedLinks].map(link=>link.tenant_id))]){
   const tenant=await db.prepare('SELECT payload,status FROM tenants WHERE id=?').bind(tenantId).first<{payload:string;status:string}>();if(!tenant)continue;
-  const data=JSON.parse(tenant.payload) as VetData,brand=data.settings[0],tenantLinks=links.filter(link=>link.tenant_id===tenantId&&accessiblePetIds.has(link.account_pet_id)),petIds=new Map(tenantLinks.map(link=>[link.clinic_pet_id,link.account_pet_id]));
+  const data=JSON.parse(tenant.payload) as VetData,brand=data.settings[0],tenantLinks=links.filter(link=>link.tenant_id===tenantId&&accessiblePetIds.has(link.account_pet_id)),appointmentLinks=[...tenantLinks,...sharedLinks.filter(link=>link.tenant_id===tenantId)],petIds=new Map(appointmentLinks.map(link=>[link.clinic_pet_id,link.account_pet_id]));
   if(tenant.status==='Ativa')for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
   const history=linkedPetHistory(data,tenantId,tenantLinks,accessiblePetIds);vaccines.push(...history.vaccines);documents.push(...history.documents);visits.push(...history.visits);weights.push(...history.weights);
  }

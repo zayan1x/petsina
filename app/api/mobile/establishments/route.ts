@@ -5,10 +5,10 @@ import type {VetData} from '@/lib/vet-data';
 import {establishmentCategories,mobileServices,type EstablishmentBooking} from '@/shared/mobile-contract';
 import {recordBelongsToUnit} from '@/lib/unit-scope';
 import {isCountry} from '@/shared/regions';
+import {accessiblePet} from '@/lib/family-care';
 
 export const dynamic='force-dynamic';
 type EstablishmentRow={id:string;name:string|null;subtitle:string|null;address:string|null;phone:string|null;payload:string};
-type PersonalPetRow={id:string;name:string;species:string;breed:string;sex:string;birth:string|null};
 const headers={'Cache-Control':'no-store'};
 const clean=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):'';
 const roleFor=(service:string)=>/Banho|Tosa|Pet shop/.test(service)?'Banho e tosa':'Veterinário';
@@ -42,13 +42,16 @@ export async function POST(request:Request){
   if(body.action!=='book')throw new AppError('Operação inválida.',400);
   const a=body.record||{},tenantId=clean(a.tenantId,64),accountPetId=clean(a.accountPetId,64),service=clean(a.service,80),unit=clean(a.unit,100),professional=clean(a.professional,100),date=clean(a.date,10),time=clean(a.time,5),notes=clean(a.notes,1000),id=clean(a.id,64);
   if(!/^[\w:-]{16,64}$/.test(tenantId)||!/^[-\w]{16,64}$/.test(accountPetId)||!/^[-\w]{16,64}$/.test(id)||!mobileServices.includes(service)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new AppError('Revise os dados do agendamento.',400);
-  const db=database(),personalPet=await db.prepare('SELECT id,name,species,breed,sex,birth FROM mobile_account_pets WHERE id=? AND uid=?').bind(accountPetId,identity.uid).first<PersonalPetRow>();
-  if(!personalPet)throw new AppError('Selecione um dos seus pets.',403);
-  const account=await db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>();
-  const tutorLink=await db.prepare('SELECT tutor_id FROM mobile_firebase_links WHERE uid=? AND tenant_id=?').bind(identity.uid,tenantId).first<{tutor_id:string}>();
-  const petLink=await db.prepare('SELECT tutor_id,clinic_pet_id FROM mobile_clinic_pet_links WHERE uid=? AND tenant_id=? AND account_pet_id=?').bind(identity.uid,tenantId,accountPetId).first<{tutor_id:string;clinic_pet_id:string}>();
+  const db=database(),personalPet=await accessiblePet(identity.uid,accountPetId),caregiver=personalPet.uid!==identity.uid;
+  const [account,ownerAccount,tutorLink,petLink]=await Promise.all([
+   db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(identity.uid).first<{name:string;email:string}>(),
+   db.prepare('SELECT name,email FROM mobile_accounts WHERE uid=?').bind(personalPet.uid).first<{name:string;email:string}>(),
+   db.prepare('SELECT tutor_id FROM mobile_firebase_links WHERE uid=? AND tenant_id=?').bind(personalPet.uid,tenantId).first<{tutor_id:string}>(),
+   db.prepare('SELECT tutor_id,clinic_pet_id FROM mobile_clinic_pet_links WHERE uid=? AND tenant_id=? AND account_pet_id=?').bind(personalPet.uid,tenantId,accountPetId).first<{tutor_id:string;clinic_pet_id:string}>(),
+  ]);
   const tutorId=tutorLink?.tutor_id||petLink?.tutor_id||crypto.randomUUID(),clinicPetId=petLink?.clinic_pet_id||crypto.randomUUID(),created=Math.floor(Date.now()/1000);
   for(let attempt=0;attempt<3;attempt++){
+   await accessiblePet(identity.uid,accountPetId);
    const tenant=await db.prepare("SELECT id,payload,revision FROM tenants WHERE id=? AND status='Ativa' AND json_extract(payload,'$.settings[0].mobileDirectory')=1").bind(tenantId).first<{id:string;payload:string;revision:number}>();
    if(!tenant)throw new AppError('Estabelecimento não encontrado.',404);
    const data=JSON.parse(tenant.payload) as VetData,b=data.settings[0];
@@ -57,14 +60,15 @@ export async function POST(request:Request){
    if(!data.team.some(value=>value.active!==false&&value.name===professional&&value.role===roleFor(service)&&recordBelongsToUnit(data,'team',value,unit)))throw new AppError('Selecione um profissional disponível para esta unidade.',400);
    if(!publicSlots(data,date,professional,unit,service).includes(time))throw new AppError('Este horário não está mais disponível. Escolha outro.',409);
    if(data.appointments.some(value=>value.id===id))return Response.json(await accountSnapshot(request),{headers});
-   if(!data.tutors.some(value=>value.id===tutorId))data.tutors.unshift({id:tutorId,name:account?.name||identity.email.split('@')[0],email:account?.email||identity.email,phone:'',address:'',notes:'Cadastro criado pelo aplicativo',active:true,unit});
+   if(!data.tutors.some(value=>value.id===tutorId))data.tutors.unshift({id:tutorId,name:ownerAccount?.name||ownerAccount?.email?.split('@')[0]||'Tutor PetSINA',email:ownerAccount?.email||'',phone:'',address:'',notes:'Cadastro criado pelo aplicativo',active:true,unit});
    if(!data.pets.some(value=>value.id===clinicPetId))data.pets.unshift({id:clinicPetId,name:personalPet.name,species:personalPet.species,breed:personalPet.breed,sex:personalPet.sex,birth:personalPet.birth||'',weight:0,color:'',size:'',tutorId,neutered:'',allergies:'',conditions:'',medications:'',behavior:'',microchip:'',photo:'',unit});
-   data.appointments.unshift({id,petId:clinicPetId,date,time,service,professional,unit,status:'Agendado',duration:30,notes,price:0,source:'PetSINA'});
-   data.audit.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),actor:account?.name||identity.email,action:'Criação pelo aplicativo',kind:'appointments',recordId:id,before:null,after:data.appointments[0]});
+   const bookingNotes=caregiver?`Agendado por cuidador: ${account?.name||identity.email.split('@')[0]}.${notes?'\n'+notes:''}`:notes;
+   data.appointments.unshift({id,petId:clinicPetId,date,time,service,professional,unit,status:'Agendado',duration:30,notes:bookingNotes,price:0,source:'PetSINA'});
+   data.audit.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),actor:account?.name||identity.email,action:caregiver?'Criação por cuidador no aplicativo':'Criação pelo aplicativo',kind:'appointments',recordId:id,before:null,after:data.appointments[0]});
    const results=await db.batch([
     db.prepare('UPDATE tenants SET payload=?,name=?,revision=revision+1 WHERE id=? AND revision=?').bind(JSON.stringify(data),b.name,tenantId,tenant.revision),
-    db.prepare('INSERT INTO mobile_firebase_links(uid,tenant_id,tutor_id,created_at) VALUES (?,?,?,?) ON CONFLICT(uid,tenant_id) DO UPDATE SET created_at=excluded.created_at').bind(identity.uid,tenantId,tutorId,created),
-    db.prepare('INSERT OR IGNORE INTO mobile_clinic_pet_links(tenant_id,tutor_id,clinic_pet_id,account_pet_id,uid,created_at) VALUES (?,?,?,?,?,?)').bind(tenantId,tutorId,clinicPetId,accountPetId,identity.uid,created),
+    db.prepare('INSERT INTO mobile_firebase_links(uid,tenant_id,tutor_id,created_at) VALUES (?,?,?,?) ON CONFLICT(uid,tenant_id) DO UPDATE SET created_at=excluded.created_at').bind(personalPet.uid,tenantId,tutorId,created),
+    db.prepare('INSERT OR IGNORE INTO mobile_clinic_pet_links(tenant_id,tutor_id,clinic_pet_id,account_pet_id,uid,created_at) VALUES (?,?,?,?,?,?)').bind(tenantId,tutorId,clinicPetId,accountPetId,personalPet.uid,created),
    ]);
    if(results[0].meta.changes===1)return Response.json(await accountSnapshot(request),{headers});
   }
