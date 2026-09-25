@@ -555,6 +555,8 @@ Higiene e bem-estar|Grooming and well-being|Higiene y bienestar
 Produtos para seu pet|Products for your pet|Productos para tu mascota
 Conheça animais para adoção|Meet pets available for adoption|Conoce animales en adopción
 Conheça o espaço e a equipe|Meet the place and team|Conoce el espacio y el equipo
+Seu espaço PetSINA|Your PetSINA space|Tu espacio PetSINA
+A vida do seu pet em um só lugar|Your pet's life in one place|La vida de tu mascota en un solo lugar
 `;
 export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
 export const englishSource:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [en,[pt,es]]}));
