@@ -19,7 +19,7 @@ export function Onboarding({onStart}:{onStart:()=>void}){
  return <View style={o.root}>
   <Animated.Image source={slide.image} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity}]}/>
   <LinearGradient colors={['rgba(3,15,12,.16)','rgba(3,15,12,.03)','rgba(3,15,12,.90)']} locations={[0,.42,1]} style={StyleSheet.absoluteFill}/>
-  <View style={o.brandRow}><View style={o.brandMark}><Icon name="paw" color="#555185" size={19}/></View>{!previewingIphone&&<><Text style={o.brand}>PetSINA</Text><Text style={o.by}>por SINA</Text></>}</View>
+  <View style={[o.brandRow,previewingIphone&&o.brandRowIphonePreview]}><View style={o.brandMark}><Icon name="paw" color="#555185" size={19}/></View>{!previewingIphone&&<><Text style={o.brand}>PetSINA</Text><Text style={o.by}>por SINA</Text></>}</View>
   <View style={[o.content,previewingIphone&&o.contentIphonePreview]}>
    <View style={o.dots}>{slides.map((_,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={`Ver tela ${i+1}`} onPress={()=>show(i)} hitSlop={12} style={[o.dot,i===index&&o.dotActive]}/>)}</View>
    <Animated.View style={{opacity}}><Text style={o.eyebrow}>{slide.eyebrow}</Text><Text style={o.title}>{slide.title}</Text><Text style={o.body}>{slide.body}</Text></Animated.View>
@@ -31,6 +31,7 @@ export function Onboarding({onStart}:{onStart:()=>void}){
 const o=StyleSheet.create({
  root:{flex:1,backgroundColor:'#09271f',overflow:'hidden'},
  brandRow:{position:'absolute',top:22,left:24,right:24,flexDirection:'row',alignItems:'center',gap:9},
+ brandRowIphonePreview:{top:72},
  brandMark:{width:36,height:36,borderRadius:18,backgroundColor:'#e5e1ff',alignItems:'center',justifyContent:'center'},
  brand:{fontSize:21,fontWeight:'800',color:'#fff',letterSpacing:-.7},by:{fontSize:10,fontWeight:'600',color:'rgba(255,255,255,.72)',marginLeft:1},
  content:{position:'absolute',left:24,right:24,bottom:28,gap:18},contentIphonePreview:{bottom:42},dots:{flexDirection:'row',gap:7,marginBottom:2},
