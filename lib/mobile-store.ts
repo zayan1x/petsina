@@ -4,6 +4,7 @@ import type {VetData} from './vet-data';
 import {mobileServices,type MobileSnapshot,type Booking,type PersonalPetInput,type PetPreferences} from '../shared/mobile-contract';
 import {reconcileAccountPetPhotos,reconcileTutorPetPhotos} from './pet-photo-links';
 import {familyPets,familySnapshot} from './family-care';
+import {linkedPetHistory} from './pet-history';
 import {isCountry} from '../shared/regions';
 
 const now=()=>Math.floor(Date.now()/1000);
@@ -74,13 +75,18 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  const care=await familySnapshot(identity.uid,pets.map(p=>p.id));
  const links=(await db.prepare('SELECT tenant_id,clinic_pet_id,account_pet_id FROM mobile_clinic_pet_links WHERE uid=?').bind(identity.uid).all<{tenant_id:string;clinic_pet_id:string;account_pet_id:string}>()).results;
  const appointments:MobileSnapshot['appointments']=[];
+ const vaccines:MobileSnapshot['vaccines']=[],documents:MobileSnapshot['documents']=[],visits:MobileSnapshot['visits']=[],weights:MobileSnapshot['weights']=[];
+ const accessiblePetIds=new Set(pets.map(p=>p.id));
  for(const tenantId of [...new Set(links.map(link=>link.tenant_id))]){
-  const tenant=await db.prepare("SELECT payload FROM tenants WHERE id=? AND status='Ativa'").bind(tenantId).first<{payload:string}>();if(!tenant)continue;
-  const data=JSON.parse(tenant.payload) as VetData,brand=data.settings[0],petIds=new Map(links.filter(link=>link.tenant_id===tenantId).map(link=>[link.clinic_pet_id,link.account_pet_id]));
-  for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
+  const tenant=await db.prepare('SELECT payload,status FROM tenants WHERE id=?').bind(tenantId).first<{payload:string;status:string}>();if(!tenant)continue;
+  const data=JSON.parse(tenant.payload) as VetData,brand=data.settings[0],tenantLinks=links.filter(link=>link.tenant_id===tenantId&&accessiblePetIds.has(link.account_pet_id)),petIds=new Map(tenantLinks.map(link=>[link.clinic_pet_id,link.account_pet_id]));
+  if(tenant.status==='Ativa')for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
+  const history=linkedPetHistory(data,tenantId,tenantLinks,accessiblePetIds);vaccines.push(...history.vaccines);documents.push(...history.documents);visits.push(...history.visits);weights.push(...history.weights);
  }
  appointments.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:false},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email,country:account?.country||'',area:account?.area||'',timeZone:account?.timeZone||'',locale:account?.locale||'en'},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:0,allergies:'',photo:p.photo,ownerUid:p.uid,foodRestrictions:p.food_restrictions,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines:[],documents:[],visits:[],weights:[],units:[],professionals:[],care};
+ vaccines.sort((a,b)=>b.date.localeCompare(a.date));documents.sort((a,b)=>b.date.localeCompare(a.date));visits.sort((a,b)=>b.date.localeCompare(a.date));weights.sort((a,b)=>b.date.localeCompare(a.date));
+ const latestWeight=new Map<string,number>();for(const row of weights)if(!latestWeight.has(row.petId))latestWeight.set(row.petId,row.weight);
+ return {tenantId:'personal',revision:1,clinic:{name:'PetSINA',subtitle:'Seu espaço de cuidado',color:'#8885ee',phone:'',email:'',address:'',showSina:true,bookingEnabled:false,clinicalEnabled:true},tutor:{id:identity.uid,name:account?.name||fallback,email:account?.email||identity.email,country:account?.country||'',area:account?.area||'',timeZone:account?.timeZone||'',locale:account?.locale||'en'},pets:pets.map(p=>({id:p.id,name:p.name,species:p.species,breed:p.breed,sex:p.sex,birth:p.birth||'',weight:latestWeight.get(p.id)||0,allergies:'',photo:p.photo,ownerUid:p.uid,foodRestrictions:p.food_restrictions,preferences:{food:p.food,activities:p.activities,personality:p.personality,birth:p.birth||''}})),appointments,vaccines,documents,visits,weights,units:[],professionals:[],care};
 }
 export async function saveAccountRegion(request:Request,country:unknown,area:unknown,timeZone:unknown){
  const identity=await firebaseIdentity(request);

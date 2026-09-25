@@ -3,7 +3,6 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {ArrowRight,Building2,Eye,EyeOff,KeyRound,LockKeyhole,Mail,PawPrint} from 'lucide-react';
 import {staffEmailCreate,staffEmailLogin,staffFirebaseEnabled,staffGoogleLogin,staffGoogleResult,staffPasswordReset} from './staff-firebase';
 import {countries,countryLabel} from '@/shared/regions';
-import {CrmEnglish} from './crm-english';
 
 type LoginMethod='account'|'code';
 const googleIntentKey='petsina.crm.google-intent';
@@ -54,7 +53,7 @@ export default function StaffLogin(){
  function chooseMethod(next:LoginMethod){setMethod(next);setError('');setNotice('')}
 
  const creating=mode==='create';
- return <main className="staff-login-page"><CrmEnglish/>
+ return <main className="staff-login-page">
   <div className="staff-aurora" aria-hidden="true"><i/><i/><i/><i/></div>
   <section className="staff-auth-shell">
    <header className="staff-auth-brand"><span><PawPrint size={19}/></span><b>PetSINA</b><small>CRM <em>por SINA</em></small></header>

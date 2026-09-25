@@ -7,15 +7,15 @@ export interface PetMemory {id:string;petId:string;creatorUid:string;title:strin
 export interface FamilyMember {petId:string;memberUid:string;name:string}
 export interface CareSnapshot {routines:CareRoutine[];completions:CareCompletion[];memories:PetMemory[];family:FamilyMember[];petTimeZones?:Record<string,string>}
 export interface Appointment {id:string;petId:string;date:string;time:string;service:string;professional:string;status:string;unit:string;establishment?:string}
-export interface Vaccine {id:string;petId:string;name:string;date:string;next:string;batch:string;professional:string;crmv:string}
-export interface PetDocument {id:string;petId:string;type:string;date:string;content:string;professional:string;crmv:string;verification:string}
-export interface Visit {id:string;petId:string;date:string;professional:string;reason:string;conduct:string}
+export interface Vaccine {id:string;petId:string;name:string;date:string;next:string;batch:string;professional:string;crmv:string;establishment?:string;unit?:string;origin?:'clinic'}
+export interface PetDocument {id:string;petId:string;type:string;date:string;content:string;professional:string;crmv:string;verification:string;establishment?:string;unit?:string;country?:string;origin?:'clinic'}
+export interface Visit {id:string;petId:string;date:string;professional:string;reason:string;conduct:string;establishment?:string;unit?:string;origin?:'clinic'}
 export interface MobileSnapshot {
  tenantId:string;revision:number;
  clinic:{name:string;subtitle:string;color:string;logo?:string;phone:string;email:string;address:string;instagram?:string;facebook?:string;website?:string;whatsapp?:string;showSina:boolean;bookingEnabled:boolean;clinicalEnabled:boolean};
  tutor:{id:string;name:string;email:string;country?:string;area?:string;timeZone?:string;locale?:'pt'|'en'|'es'};
  pets:Pet[];appointments:Appointment[];vaccines:Vaccine[];documents:PetDocument[];visits:Visit[];care?:CareSnapshot;
- weights:{id:string;petId:string;date:string;weight:number}[];
+ weights:{id:string;petId:string;date:string;weight:number;establishment?:string;unit?:string;origin?:'clinic'}[];
  units:{id:string;name:string}[];professionals:{id:string;name:string;role:string}[];
 }
 export interface PersonalPetInput {id?:string;name:string;species:string;breed:string;sex:string;photo:string}

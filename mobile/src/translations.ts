@@ -2,6 +2,9 @@ export type Locale='pt'|'en'|'es';
 export const localeTags:Record<Locale,string>={pt:'pt-BR',en:'en-US',es:'es-ES'};
 // Interface copy only. Names, clinical notes and user-entered values stay in their original language.
 const rows=`
+A carteirinha PetSINA reúne informações de cuidado. Registros feitos pelo tutor e registros das clínicas têm origens diferentes; este resumo não substitui documentos oficiais.|The PetSINA card brings care information together. Details added by the pet parent and records from clinics have different sources; this summary does not replace official documents.|La cartilla PetSINA reúne información de cuidados. Los datos añadidos por el tutor y los registros de las clínicas tienen orígenes distintos; este resumen no sustituye documentos oficiales.
+Registro do estabelecimento|Establishment record|Registro del establecimiento
+Documento do estabelecimento|Establishment document|Documento del establecimiento
 Nenhuma empresa PetSINA encontrada. Tente outro nome ou use o código da clínica.|No PetSINA business found. Try another name or use the clinic code.|No se encontró ninguna empresa PetSINA. Prueba otro nombre o usa el código de la clínica.
 Agendamento no PetSINA|Booking on PetSINA|Reserva en PetSINA
 Google Maps|Google Maps|Google Maps
