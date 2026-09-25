@@ -547,6 +547,14 @@ Conhecer|View|Conocer
 Entrar em contato|Contact|Contactar
 Veja os dados deste estabelecimento e entre em contato diretamente.|See this establishment's details and contact them directly.|Consulta los datos de este establecimiento y contacta directamente.
 Encontre estabelecimentos da sua região. Agende cuidados ou fale diretamente com ONGs e canis.|Find local establishments. Book care or contact shelters and kennels directly.|Encuentra establecimientos de tu región. Reserva servicios o contacta directamente con refugios y criaderos.
+Estabelecimentos para descobrir|Places to discover|Lugares para descubrir
+Ver estabelecimentos|View establishments|Ver establecimientos
+Fotos ilustrativas. Cards marcados como exemplo não representam estabelecimentos cadastrados.|Illustrative photos. Cards marked as examples do not represent registered businesses.|Fotos ilustrativas. Las tarjetas marcadas como ejemplo no representan establecimientos registrados.
+Consultas, vacinas e cuidado|Consultations, vaccines and care|Consultas, vacunas y cuidados
+Higiene e bem-estar|Grooming and well-being|Higiene y bienestar
+Produtos para seu pet|Products for your pet|Productos para tu mascota
+Conheça animais para adoção|Meet pets available for adoption|Conoce animales en adopción
+Conheça o espaço e a equipe|Meet the place and team|Conoce el espacio y el equipo
 `;
 export const dictionary:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [pt,[en,es]]}));
 export const englishSource:Record<string,[string,string]>=Object.fromEntries(rows.trim().split('\n').map(row=>{const [pt,en,es]=row.split('|');return [en,[pt,es]]}));
