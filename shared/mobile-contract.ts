@@ -6,7 +6,7 @@ export interface CareCompletion {id:string;petId:string;routineId:string;date:st
 export interface PetMemory {id:string;petId:string;creatorUid:string;title:string;kind:'birthday'|'grooming'|'milestone'|'other';note:string;photo:string;date:string;createdAt:number;memberName:string}
 export interface FamilyMember {petId:string;memberUid:string;name:string}
 export interface CareSnapshot {routines:CareRoutine[];completions:CareCompletion[];memories:PetMemory[];family:FamilyMember[];petTimeZones?:Record<string,string>}
-export interface Appointment {id:string;petId:string;date:string;time:string;service:string;professional:string;status:string;unit:string;establishment?:string}
+export interface Appointment {id:string;petId:string;date:string;time:string;service:string;professional:string;status:string;unit:string;establishment?:string;tenantId?:string}
 export interface Vaccine {id:string;petId:string;name:string;date:string;next:string;batch:string;professional:string;crmv:string;establishment?:string;unit?:string;origin?:'clinic'}
 export interface PetDocument {id:string;petId:string;type:string;date:string;content:string;professional:string;crmv:string;verification:string;establishment?:string;unit?:string;country?:string;origin?:'clinic'}
 export interface Visit {id:string;petId:string;date:string;professional:string;reason:string;conduct:string;establishment?:string;unit?:string;origin?:'clinic'}

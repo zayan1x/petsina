@@ -38,7 +38,8 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  try{
   if(Number(request.headers.get('content-length'))>6000)throw new AppError('Pedido muito grande.',413);
-  const identity=await firebaseIdentity(request),body=await request.json() as {action?:unknown;record?:Partial<EstablishmentBooking>};
+  const identity=await firebaseIdentity(request),body=await request.json() as {action?:unknown;record?:Partial<EstablishmentBooking>;tenantId?:unknown;petId?:unknown;appointmentId?:unknown};
+  if(body.action==='cancel')return await cancelBooking(request,identity,body);
   if(body.action!=='book')throw new AppError('Operação inválida.',400);
   const a=body.record||{},tenantId=clean(a.tenantId,64),accountPetId=clean(a.accountPetId,64),service=clean(a.service,80),unit=clean(a.unit,100),professional=clean(a.professional,100),date=clean(a.date,10),time=clean(a.time,5),notes=clean(a.notes,1000),id=clean(a.id,64);
   if(!/^[\w:-]{16,64}$/.test(tenantId)||!/^[-\w]{16,64}$/.test(accountPetId)||!/^[-\w]{16,64}$/.test(id)||!mobileServices.includes(service)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new AppError('Revise os dados do agendamento.',400);
@@ -74,6 +75,31 @@ export async function POST(request:Request){
   }
   throw new AppError('A agenda mudou enquanto você confirmava. Escolha o horário novamente.',409);
  }catch(e){return failure(e,'Não foi possível confirmar o agendamento.');}
+}
+
+async function cancelBooking(request:Request,identity:{uid:string;email:string},body:{tenantId?:unknown;petId?:unknown;appointmentId?:unknown}){
+ const tenantId=clean(body.tenantId,64),petId=clean(body.petId,64),appointmentId=clean(body.appointmentId,64);
+ if(!/^[\w:-]{16,64}$/.test(tenantId)||!/^[-\w]{16,64}$/.test(petId)||!/^[-\w:]{1,64}$/.test(appointmentId))throw new AppError('Agendamento inválido.',400);
+ const db=database();
+ for(let attempt=0;attempt<3;attempt++){
+  const personalPet=await accessiblePet(identity.uid,petId);
+  const link=await db.prepare('SELECT clinic_pet_id FROM mobile_clinic_pet_links WHERE uid=? AND tenant_id=? AND account_pet_id=?').bind(personalPet.uid,tenantId,petId).first<{clinic_pet_id:string}>();
+  if(!link)throw new AppError('Agendamento não encontrado.',404);
+  const tenant=await db.prepare("SELECT payload,revision FROM tenants WHERE id=? AND status='Ativa'").bind(tenantId).first<{payload:string;revision:number}>();
+  if(!tenant)throw new AppError('Estabelecimento não encontrado.',404);
+  const data=JSON.parse(tenant.payload) as VetData,appointment=data.appointments.find(value=>value.id===appointmentId&&value.petId===link.clinic_pet_id);
+  if(!appointment)throw new AppError('Agendamento não encontrado.',404);
+  if(appointment.status==='Cancelado')return Response.json(await accountSnapshot(request),{headers});
+  if(!['Agendado','Confirmado'].includes(appointment.status))throw new AppError('Este atendimento não pode mais ser cancelado pelo aplicativo.',409);
+  const zone=String(data.settings[0]?.timeZone||'America/Sao_Paulo');
+  const now=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+  if(`${appointment.date} ${appointment.time}`<=now)throw new AppError('O horário já começou. Entre em contato com o estabelecimento.',409);
+  const before={...appointment};appointment.status='Cancelado';
+  data.audit.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),actor:identity.email,action:personalPet.uid===identity.uid?'Cancelamento pelo tutor no aplicativo':'Cancelamento por cuidador no aplicativo',kind:'appointments',recordId:appointmentId,before,after:{...appointment}});
+  const updated=await db.prepare('UPDATE tenants SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(JSON.stringify(data),tenantId,tenant.revision).run();
+  if(updated.meta.changes===1)return Response.json(await accountSnapshot(request),{headers});
+ }
+ throw new AppError('A agenda mudou. Tente novamente.',409);
 }
 
 async function availability(tenantId:string,selection:{service:string;unit:string;professional:string}){

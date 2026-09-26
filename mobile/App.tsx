@@ -6,10 +6,10 @@ import {SafeAreaProvider,SafeAreaView,useSafeAreaInsets} from 'react-native-safe
 import {BlurView,BlurTargetView} from 'expo-blur';
 import {LinearGradient} from 'expo-linear-gradient';
 import {StatusBar} from 'expo-status-bar';
-import type {EstablishmentCategory,MobileSnapshot,PetPreferences} from '../shared/mobile-contract';
+import type {Appointment,EstablishmentCategory,MobileSnapshot,PetPreferences} from '../shared/mobile-contract';
 import {ApiError,fetchSnapshot,photoSource,redeem,request,saveCare,session} from './src/api';
 import {clearReminders,enableRoutineReminders,reconcileReminders,reconcileRoutineReminders,scheduleReminder,shareDocument} from './src/native';
-import {dateLabel,demoSnapshot} from './src/demo';
+import {dateKey,dateLabel,demoSnapshot} from './src/demo';
 import {AppBackdrop,Action,Card,colors,Icon,RoundButton,Tag,SecureImage,s,type IconName} from './src/ui';
 import {Home,Pets,Agenda,Health,Profile,PetDetails,type Tab,type Sheet,type ScreenProps} from './src/screens';
 import {BookingForm} from './src/booking';
@@ -37,7 +37,9 @@ function PetSina(){
  const [codeOnly,setCodeOnly]=useState(false),[pendingAccount,setPendingAccount]=useState<string|null>(null);
  const [token,setToken]=useState<string|null>(null),[data,setData]=useState<MobileSnapshot|null>(null),[demo,setDemo]=useState(false),[boot,setBoot]=useState(true),[started,setStarted]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [tab,setTab]=useState<Tab>('home'),[sheet,setSheet]=useState<Sheet|null>(null),[petId,setPetId]=useState('all'),[health,setHealth]=useState('Vacinas');
+ const [confirmCancel,setConfirmCancel]=useState(false),[cancelling,setCancelling]=useState(false);
  const [establishmentCategories,setEstablishmentCategories]=useState<EstablishmentCategory[]>([]);
+ useEffect(()=>{if(!sheet)setConfirmCancel(false)},[sheet]);
  const [regionCountry,setRegionCountry]=useState<CountryCode|''>(''),[regionArea,setRegionArea]=useState('');
  const blurTarget=useRef<View|null>(null);
  const epoch=useRef(0),languageFromAccount=useRef<string|null>(null),insets=useSafeAreaInsets(),brand=colors.primary;
@@ -54,7 +56,15 @@ function PetSina(){
  useEffect(()=>{if(!firebaseEnabled||demo||!token?.includes('.')||Platform.OS==='web')return;let active=true,cleanup=()=>{};void storedPushToken().then(device=>{if(device&&active)return request(token,'/push',{action:'register',token:device,locale})}).catch(()=>{});void watchPush(device=>{if(active)void request(token,'/push',{action:'register',token:device,locale}).catch(()=>{})},()=>{if(active)setMessage('Você recebeu uma atualização. Abra sua agenda para conferir.')}).then(unsubscribe=>{if(active)cleanup=unsubscribe;else unsubscribe()}).catch(()=>{});return()=>{active=false;cleanup()}},[token,demo,locale]);
  useEffect(()=>{if(!token?.includes('.')||demo||data?.tenantId!=='personal')return;if(languageFromAccount.current){if(languageFromAccount.current===locale)languageFromAccount.current=null;return}if(data.tutor.locale===locale)return;let active=true;void request<MobileSnapshot>(token,'',{action:'account-language',locale}).then(value=>{if(active)setData(value)}).catch(()=>{});return()=>{active=false}},[locale,token,demo,data?.tenantId,data?.tutor.locale]);
  function enterDemo(){epoch.current++;setToken(null);setDemo(true);setData(demoSnapshot());setTab('home');setPetId('all');setError('');setMessage('');}
- function go(t:Tab,sub?:string){setTab(t);setSheet(null);if(sub)setHealth(sub)}
+ function go(t:Tab,sub?:string){setTab(t);setSheet(null);setConfirmCancel(false);if(sub)setHealth(sub)}
+ async function cancelAppointment(appointment:Appointment){
+  if(!data||cancelling)return;
+  setCancelling(true);
+  try{
+   const value=demo?{...data,appointments:data.appointments.map(item=>item.id===appointment.id?{...item,status:'Cancelado'}:item)}:appointment.tenantId?await request<MobileSnapshot>(token,'/establishments',{action:'cancel',tenantId:appointment.tenantId,petId:appointment.petId,appointmentId:appointment.id}):await request<MobileSnapshot>(token,'',{action:'cancel-booking',appointmentId:appointment.id,petId:appointment.petId});
+   setData(value);setSheet(null);setConfirmCancel(false);setMessage('Agendamento cancelado. O horário foi liberado na agenda do estabelecimento.');
+  }catch(e){report(e)}finally{setCancelling(false)}
+ }
  async function run(action:()=>Promise<unknown>,success?:string){try{await action();if(success)setMessage(success)}catch(e){report(e)}}
  async function contact(kind:'phone'|'email'|'maps'){
   if(demo){setMessage('Demonstração: os contatos reais serão os da sua clínica.');return;}
@@ -82,6 +92,7 @@ function PetSina(){
  {props&&sheet?.kind==='familyJoin'&&<JoinFamily careAction={careAction} onDone={()=>{setSheet(null);setTab('pets');setMessage('Welcome to the family!')}}/>}
  {props&&sheet?.kind==='pet'&&<PetDetails {...props} pet={sheet.pet}/>}
  {props&&sheet?.kind==='document'&&<><Tag label={demo?'Documento demonstrativo':'Emitido pela clínica'}/><Text style={s.title}>{sheet.doc.type}</Text><Text style={s.muted}>{data?.pets.find(p=>p.id===sheet.doc.petId)?.name} · {dateLabel(sheet.doc.date)}</Text><Card><Text verbatim style={s.body}>{sheet.doc.content}</Text><View style={s.divider}/><Text style={s.muted}>{sheet.doc.professional} · CRMV {sheet.doc.crmv}</Text><Text style={s.small}>Identificação profissional. Assinatura digital não configurada.</Text></Card><Action title="Compartilhar PDF" icon="share-outline" color={brand} onPress={()=>props.share(props.data.pets.find(p=>p.id===sheet.doc.petId)!,sheet.doc)}/></>}
+ {props&&sheet?.kind==='appointment'&&(()=>{const a=props.data.appointments.find(item=>item.id===sheet.appointment.id)||sheet.appointment,pet=props.data.pets.find(item=>item.id===a.petId),canCancel=['Agendado','Confirmado'].includes(a.status)&&a.date>=dateKey();return <><Text style={s.eyebrow}>DETALHES DO AGENDAMENTO</Text><Text style={s.title}>{a.service}</Text><Tag label={a.status} tone={a.status==='Confirmado'?'green':'gray'}/><Card><Text style={s.cardTitle}>{dateLabel(a.date)} · {a.time}</Text><View style={s.divider}/><Text style={s.body}>Pet: {pet?.name||'—'}</Text><Text verbatim style={s.body}>Estabelecimento: {a.establishment||props.data.clinic.name}</Text><Text verbatim style={s.body}>Unidade: {a.unit||'—'}</Text><Text verbatim style={s.body}>Profissional: {a.professional||'—'}</Text></Card>{canCancel&&!confirmCancel&&<Action title="Cancelar agendamento" secondary onPress={()=>setConfirmCancel(true)}/>} {canCancel&&confirmCancel&&<Card><Text style={s.cardTitle}>Cancelar este agendamento?</Text><Text style={s.muted}>O estabelecimento receberá a alteração e o horário ficará disponível novamente.</Text><Action title={cancelling?'Cancelando...':'Confirmar cancelamento'} disabled={cancelling} onPress={()=>void cancelAppointment(a)}/><Action title="Manter agendamento" secondary disabled={cancelling} onPress={()=>setConfirmCancel(false)}/></Card>}{!canCancel&&<Text style={s.muted}>Este agendamento não pode mais ser cancelado pelo aplicativo.</Text>}</>})()}
  {data&&sheet?.kind==='directory'&&<EstablishmentDirectory currentTenantId={data.tenantId} viewerId={data.tutor.id} country={data.tutor.country||'BR'} token={token} pets={data.pets} categories={establishmentCategories} initialSelection={sheet.selected} onCategoriesChange={setEstablishmentCategories} onBook={()=>setSheet({kind:'book'})} onError={report} onDone={value=>{if(renderEpoch!==epoch.current)return;setData(value);go('agenda');setPetId('all');setMessage('Agendamento confirmado e enviado para a agenda do estabelecimento.')}}/>}
  {data&&sheet?.kind==='book'&&<BookingForm data={data} token={token} demo={demo} onContact={()=>void contact('phone')} onDone={value=>{if(renderEpoch!==epoch.current||value.tenantId!==data.tenantId)return;setData(value);go('agenda');setPetId('all');setMessage(demo?'Agendamento de demonstração criado. Nenhuma reserva foi enviada.':'Agendamento registrado na agenda da clínica.')}} onConflict={()=>void refresh()} onError={report}/>}
  {data&&sheet?.kind==='privacy'&&<><Icon name="shield-checkmark-outline" size={40} color={brand}/><Text style={s.title}>Seus dados,{ '\n'}seu cuidado.</Text><Text style={s.body}>{data.tenantId==='personal'?'Sua conta PetSINA guarda os perfis que você cria para seus pets. Cada estabelecimento conectado mantém separadamente os registros dos atendimentos que realizou.':'O PetSINA mostra os animais e registros conectados a '+data.clinic.name+'.'}</Text><Text style={s.body}>O acesso fica protegido no armazenamento seguro do celular. Os lembretes são locais e só são ativados com sua permissão. Documentos são compartilhados somente quando você escolhe essa opção.</Text><Text style={s.muted}>Você pode sair da conta sem apagar seus pets. A exclusão da conta fica disponível nas configurações; registros clínicos podem precisar ser conservados pelos estabelecimentos.</Text>{process.env.EXPO_PUBLIC_PRIVACY_URL&&<Action title="Política de privacidade" secondary onPress={()=>void run(()=>Linking.openURL(process.env.EXPO_PUBLIC_PRIVACY_URL!))}/>}</>}

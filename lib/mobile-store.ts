@@ -83,7 +83,7 @@ export async function accountSnapshot(request:Request):Promise<MobileSnapshot>{
  for(const tenantId of [...new Set([...links,...sharedLinks].map(link=>link.tenant_id))]){
   const tenant=await db.prepare('SELECT payload,status FROM tenants WHERE id=?').bind(tenantId).first<{payload:string;status:string}>();if(!tenant)continue;
   const data=JSON.parse(tenant.payload) as VetData,brand=data.settings[0],tenantLinks=links.filter(link=>link.tenant_id===tenantId&&accessiblePetIds.has(link.account_pet_id)),appointmentLinks=[...tenantLinks,...sharedLinks.filter(link=>link.tenant_id===tenantId)],petIds=new Map(appointmentLinks.map(link=>[link.clinic_pet_id,link.account_pet_id]));
-  if(tenant.status==='Ativa')for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento')});}
+  if(tenant.status==='Ativa')for(const a of data.appointments){const accountPetId=petIds.get(String(a.petId));if(accountPetId)appointments.push({id:String(a.id),petId:accountPetId,date:String(a.date),time:String(a.time),service:String(a.service),professional:String(a.professional),status:String(a.status),unit:String(a.unit),establishment:String(brand.name||'Estabelecimento'),tenantId});}
   const history=linkedPetHistory(data,tenantId,tenantLinks,accessiblePetIds);vaccines.push(...history.vaccines);documents.push(...history.documents);visits.push(...history.visits);weights.push(...history.weights);
  }
  appointments.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
@@ -199,4 +199,23 @@ export async function book(ctx:MobileContext,body:{revision:number;record:Bookin
  if(previous){if(previous.petId!==a.petId||previous.date!==a.date||previous.time!==a.time||previous.service!==a.service||previous.professional!==a.professional||previous.unit!==a.unit)throw new AppError('Identificador já utilizado.',409);return;}
  if(!slots(ctx,a.date,a.professional,a.service,a.unit).includes(a.time))throw new AppError('Este horário não está mais disponível. Atualize a agenda.',409);
  await mutate(ctx,{action:'save',kind:'appointments',revision:body.revision,record:a});
+}
+export async function cancelCodeBooking(ctx:MobileContext,appointmentId:unknown,petId:unknown){
+ const id=clean(appointmentId,64),selectedPet=clean(petId,64);
+ if(!/^[-\w:]{1,64}$/.test(id)||!/^[-\w:]{1,64}$/.test(selectedPet))throw new AppError('Agendamento inválido.',400);
+ for(let attempt=0;attempt<3;attempt++){
+  const current=await ctx.db.prepare("SELECT payload,revision FROM tenants WHERE id=? AND status='Ativa'").bind(ctx.tenant.id).first<{payload:string;revision:number}>();
+  if(!current)throw new AppError('Estabelecimento indisponível.',404);
+  const data=JSON.parse(current.payload) as VetData,pet=data.pets.find(value=>value.id===selectedPet&&value.tutorId===ctx.tutorId),appointment=data.appointments.find(value=>value.id===id&&value.petId===pet?.id);
+  if(!appointment)throw new AppError('Agendamento não encontrado.',404);
+  if(appointment.status==='Cancelado')return;
+  if(!['Agendado','Confirmado'].includes(appointment.status))throw new AppError('Este atendimento não pode mais ser cancelado pelo aplicativo.',409);
+  const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:String(data.settings[0]?.timeZone||'America/Sao_Paulo'),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+  if(`${appointment.date} ${appointment.time}`<=stamp)throw new AppError('O horário já começou. Entre em contato com o estabelecimento.',409);
+  const before={...appointment};appointment.status='Cancelado';
+  data.audit.unshift({id:crypto.randomUUID(),at:new Date().toISOString(),actor:ctx.user.displayName,action:'Cancelamento pelo aplicativo',kind:'appointments',recordId:id,before,after:{...appointment}});
+  const result=await ctx.db.prepare('UPDATE tenants SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(JSON.stringify(data),ctx.tenant.id,current.revision).run();
+  if(result.meta.changes===1)return;
+ }
+ throw new AppError('A agenda mudou. Tente novamente.',409);
 }
