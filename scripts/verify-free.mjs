@@ -100,10 +100,13 @@ try{
  const firstSlot=sharedAvailability.data.dates.find(item=>item.slots.length)?.date,firstTime=sharedAvailability.data.dates.find(item=>item.date===firstSlot)?.slots[0];
  assert.ok(firstSlot&&firstTime);
  const sharedBooking={tenantId:newTenant,accountPetId:personalPetId,service:'Consulta veterinária',unit:unitName,professional:'Dra. Aurora',date:firstSlot,time:firstTime,notes:'Agendamento familiar',id:crypto.randomUUID()};
+ const beforeBookingRevision=await req('/api/clinic?tenant='+newTenant+'&check=revision',null,registeredCookie);assert.equal(beforeBookingRevision.status,200);assert.equal(beforeBookingRevision.data.tenantId,newTenant);
+ assert.equal((await req('/api/clinic?tenant='+newTenant+'&check=revision',null,staff)).status,403);
  assert.equal((await req('/api/mobile/establishments',{action:'book',record:sharedBooking},'',accountHeaders[1])).status,404);
  const familyInvite=await req('/api/mobile/care',{action:'invite',petId:personalPetId},'',accountHeaders[0]);assert.equal(familyInvite.status,200,JSON.stringify(familyInvite.data));
  const familyJoin=await req('/api/mobile/care',{action:'join',code:familyInvite.data.invite.code},'',accountHeaders[1]);assert.equal(familyJoin.status,200,JSON.stringify(familyJoin.data));
  const caregiverBooking=await req('/api/mobile/establishments',{action:'book',record:sharedBooking},'',accountHeaders[1]);assert.equal(caregiverBooking.status,200,JSON.stringify(caregiverBooking.data));
+ const bookedRevision=(await req('/api/clinic?tenant='+newTenant+'&check=revision',null,registeredCookie)).data.revision;assert.ok(bookedRevision>beforeBookingRevision.data.revision);
  assert.ok(caregiverBooking.data.appointments.some(item=>item.id===sharedBooking.id&&item.petId===personalPetId));
  assert.ok((await req('/api/mobile',null,'',accountHeaders[0])).data.appointments.some(item=>item.id===sharedBooking.id));
  assert.equal((await db.prepare('SELECT uid FROM mobile_clinic_pet_links WHERE tenant_id=? AND account_pet_id=?').bind(newTenant,personalPetId).first()).uid,'firebase-a');
@@ -112,6 +115,7 @@ try{
  const cancelRecord={action:'cancel',tenantId:newTenant,petId:personalPetId,appointmentId:sharedBooking.id};
  assert.equal((await req('/api/mobile/establishments',{...cancelRecord,appointmentId:crypto.randomUUID()},'',accountHeaders[1])).status,404);
  const cancelled=await req('/api/mobile/establishments',cancelRecord,'',accountHeaders[1]);assert.equal(cancelled.status,200,JSON.stringify(cancelled.data));
+ assert.ok((await req('/api/clinic?tenant='+newTenant+'&check=revision',null,registeredCookie)).data.revision>bookedRevision);
  assert.equal(cancelled.data.appointments.find(item=>item.id===sharedBooking.id).status,'Cancelado');
  assert.equal((await req('/api/mobile',null,'',accountHeaders[0])).data.appointments.find(item=>item.id===sharedBooking.id).status,'Cancelado');
  assert.equal((await req('/api/clinic?tenant='+newTenant,null,registeredCookie)).data.data.appointments.find(item=>item.id===sharedBooking.id).status,'Cancelado');
